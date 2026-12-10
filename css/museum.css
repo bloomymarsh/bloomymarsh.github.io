@@ -636,43 +636,17 @@ a.spine:hover .spine-title { text-decoration: underline; text-decoration-thickne
    ========================================================================== */
 
 #visitors { pointer-events: none; }
-/* visitors use a heavier brush line that scales with depth, like quick
-   sketchbook figures drawn with a felt-tip */
-#visitors .ink { vector-effect: none; stroke-width: 2.4px; }
-#visitors .ink.thin { stroke-width: 1.6px; }
-#visitors .ink.stripe { stroke-width: 3.6px; stroke-linecap: butt; }
-#visitors .react .ink { stroke-width: 1.8px; }
-#visitors .kid .ink { stroke-width: 1.7px; }
-#visitors .kid .ink.stripe { stroke-width: 2.4px; }
 .visitor-group { will-change: transform; }
-.visitor-group .leg,
-.visitor-group .arm,
-.visitor-group .tail { transform-box: fill-box; transform-origin: 50% 0; }
-.visitor-group .body { animation: bob 0.45s ease-in-out infinite alternate; animation-delay: var(--delay, 0s); }
-.visitor-group .leg.f { animation: stride 0.9s ease-in-out infinite; animation-delay: var(--delay, 0s); }
-.visitor-group .leg.b { animation: stride 0.9s ease-in-out infinite reverse; animation-delay: var(--delay, 0s); }
-.visitor-group .arm.f { animation: swing 0.9s ease-in-out infinite reverse; animation-delay: var(--delay, 0s); }
-.visitor-group .arm.b { animation: swing 0.9s ease-in-out infinite; animation-delay: var(--delay, 0s); }
-.visitor-group .arm.hold,
-.visitor-group .arm.still { animation: none; }
-.visitor-group .arm.leash { animation: none; transform: rotate(-38deg); }
-.visitor-group .dog .leg { animation-duration: 0.45s; }
-.visitor-group .dog .leg.b2 { animation: stride 0.45s ease-in-out infinite reverse; }
-.visitor-group .dog .leg.f2 { animation: stride 0.45s ease-in-out infinite; }
-.visitor-group .tail { transform-origin: 100% 100%; animation: wag 0.3s ease-in-out infinite alternate; }
+#visitors .react .ink { stroke-width: 1.8px; vector-effect: none; }
+/* frame-by-frame walking: four drawn poses, one visible at a time */
+.visitor-group .fr,
+.visitor-group .stand { visibility: hidden; }
+.visitor-group .fr { animation: walk-frame 0.72s linear infinite; animation-delay: calc(var(--delay, 0s) + var(--fd, 0s)); }
+.visitor-group.paused .fr { animation: none; visibility: hidden; }
+.visitor-group.paused .stand { visibility: visible; }
 .visitor-group .react { opacity: 0; transition: opacity 0.4s; }
-
-.visitor-group.paused .leg,
-.visitor-group.paused .arm,
-.visitor-group.paused .body { animation: none; }
 .visitor-group.paused .react { opacity: 1; }
-.visitor-group.paused .arm.point { transform: rotate(-150deg); transition: transform 0.4s; }
-.visitor-group.paused .head { transform: rotate(-4deg); transform-box: fill-box; transform-origin: 50% 100%; }
-
-@keyframes stride { 0%, 100% { transform: rotate(15deg); } 50% { transform: rotate(-15deg); } }
-@keyframes swing { 0%, 100% { transform: rotate(12deg); } 50% { transform: rotate(-12deg); } }
-@keyframes bob { to { transform: translateY(-1.6px); } }
-@keyframes wag { from { transform: rotate(-14deg); } to { transform: rotate(16deg); } }
+@keyframes walk-frame { 0% { visibility: visible; } 25%, 100% { visibility: hidden; } }
 
 /* ==========================================================================
    Tablet & mobile: reorganise, don't just shrink

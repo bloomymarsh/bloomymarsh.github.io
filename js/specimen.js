@@ -7,10 +7,12 @@ import { createViewer, tint, THREE } from './three-kit.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 export const ANIMALS = [
-  { id: 'rhino', file: 'assets/models/rhino.glb', label: 'My Origin', species: 'Southern white rhinoceros', yaw: -0.75, size: 1.0 },
-  { id: 'tiger', file: 'assets/models/tiger.glb', label: 'My Shio', species: 'White tiger', yaw: -0.45, size: 1.0 },
-  { id: 'ram', file: 'assets/models/ram.glb', label: 'My Zodiac', species: 'Woolly ram', yaw: -0.55, size: 0.92 },
+  { id: 'rhino', file: 'assets/models/rhino.glb', label: 'My Origin', species: 'Southern white rhinoceros', yaw: -0.75, size: 1.0, exposure: 1.55 },
+  { id: 'tiger', file: 'assets/models/tiger.glb', label: 'My Shio', species: 'White tiger', yaw: -0.45, size: 1.0, exposure: 0.95 },
+  { id: 'ram', file: 'assets/models/ram.glb', label: 'My Zodiac', species: 'Woolly ram', yaw: -0.55, size: 0.92, exposure: 1.2 },
 ];
+
+const SPOTS = 24; // speckle cells per display unit
 
 export function initSpecimen(root) {
   const canvas = root.querySelector('canvas');
@@ -45,6 +47,11 @@ export function initSpecimen(root) {
         holder.add(model);
         holder.userData.clip = gltf.animations[0] || null;
         holder.userData.base = 0;
+        // spots per display unit stay the same whatever units the model uses
+        holder.updateMatrixWorld(true);
+        let mesh = null;
+        model.traverse((o) => { if (!mesh && o.isMesh) mesh = o; });
+        holder.userData.spot = SPOTS * (mesh ? mesh.getWorldScale(new THREE.Vector3()).x : 1);
         return holder;
       }));
     }
@@ -82,6 +89,8 @@ export function initSpecimen(root) {
     mixer?.stopAllAction();
     mixer = null;
     current = holder;
+    viewer.uniforms.uExposure.value = a.exposure;
+    viewer.uniforms.uSpot.value = holder.userData.spot;
     current.scale.setScalar(0.86);
     fadeFrom = 0;
     pivot.add(current);

@@ -10,7 +10,7 @@ const rand = (() => { let s = 7; return () => ((s = (s * 16807) % 2147483647) / 
 
 export function initVase(root) {
   const canvas = root.querySelector('canvas');
-  const viewer = createViewer(canvas, { cameraPos: [0, 1.3, 4.9], target: [0, 1.4, 0], fov: 36, autoSpin: 0.12, hoverEl: root });
+  const viewer = createViewer(canvas, { cameraPos: [0, 1.3, 4.9], target: [0, 1.4, 0], fov: 36, autoSpin: 0.12, hoverEl: root, spotScale: 48 });
   const U = viewer.uniforms;
   const mat = (color, o = {}) => tint(new THREE.MeshStandardMaterial({ color, roughness: 0.75, metalness: 0, ...o }), U);
   const group = new THREE.Group();

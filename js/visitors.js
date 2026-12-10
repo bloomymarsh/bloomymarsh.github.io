@@ -7,188 +7,369 @@
  * look at the walls (and sometimes react), then leave. At most a few groups
  * are on screen at once, and nothing runs while the hall is off screen.
  */
-import { svgEl, makePen, rng, ellipsePts, motion } from './sketch.js';
+import { svgEl, makePen, rng, ellipsePts, pathD, motion } from './sketch.js';
 
 const H = 118; // adult height at scale 1 (feet at y = 0, facing +x)
 
 /* ------------------------------------------------------------------ */
-/* Drawing a person                                                     */
+/* Brush drawing                                                        */
 /* ------------------------------------------------------------------ */
+/*
+ * Figures are drawn like quick felt-tip sketchbook people: open, broken
+ * contours made of tapered brush strokes (filled ribbons whose width swells
+ * and thins), solid black hair, scribbled dark trousers, bold stripes, and
+ * blank faces. Walking is frame-by-frame: four hand-drawn poses plus a
+ * standing one, each redrawn with its own wobble, swapped in CSS.
+ */
 
-const DARK = '#1c1b19', GREY = '#c9c7c0', LIGHT = '#e3e1da', WHITE = '#fbfaf6';
+const PAPER = '#f4f3ef', DARK = '#1c1b19', LIGHT = '#e3e1da', WHITE = PAPER;
+const DEG = Math.PI / 180;
+const f1 = (v) => Math.round(v * 10) / 10;
+const at = (p, len, ang) => [p[0] + Math.sin(ang * DEG) * len, p[1] + Math.cos(ang * DEG) * len]; // 0° = down, + = forward
 
-function person(pen, o) {
-  const h = (o.h ?? 1) * H;
-  const g = pen.group({ class: 'body' + ((o.h ?? 1) < 0.7 ? ' kid' : '') + (o.cls ? ' ' + o.cls : '') });
-  const P = pen.with(g);
-  const k = { amp: 0.5, step: 4 };
-  // slim, naturalistic proportions (≈7.5 heads), like quick sketchbook figures
-  const hr = 0.068 * h, headY = -h + hr * 1.05, shY = -0.835 * h, hipY = -0.49 * h;
-  const lean = o.lean ?? 0;
-  const kid = (o.h ?? 1) < 0.7;
-
-  const legShape = (gg, dx) => {
-    const lp = P.with(gg);
-    const wTop = (o.legs === 'bare' ? 0.034 : 0.05) * h, wBot = (o.legs === 'bare' ? 0.022 : 0.032) * h;
-    lp.shape([[dx - wTop * 0.55, hipY], [dx - wBot * 0.5, -0.045 * h], [dx + wBot * 0.5, -0.045 * h], [dx + wTop * 0.5, hipY]],
-      { ...k, closed: true, fill: o.legs === 'bare' ? WHITE : (o.pants ?? WHITE) });
-    // shoe: a solid black wedge pointing forward
-    lp.shape([[dx - 0.02 * h, -0.05 * h], [dx + 0.035 * h, -0.035 * h], [dx + 0.055 * h, -0.004 * h], [dx - 0.022 * h, 0]], { ...k, closed: true, fill: o.shoes ?? DARK });
-  };
-  const legB = svgEl('g', { class: 'leg b' }, g);
-  legShape(legB, -0.01 * h);
-  const armB = svgEl('g', { class: 'arm b' + (o.armB ? ' ' + o.armB : '') }, g);
-  arm(P.with(armB), h, shY, -0.035 * h, o);
-  const legF = svgEl('g', { class: 'leg f' }, g);
-  legShape(legF, 0.012 * h);
-
-  // torso / dress — rounded shoulders, narrow waist
-  const tw = (o.wide ?? 1) * (kid ? 0.11 : 0.088) * h;
-  const torso = svgEl('g', { class: 'torso' }, g);
-  const T = P.with(torso);
-  const top = shY;
-  const fill = o.top ?? WHITE;
-  let bottom;
-  if (o.dress) {
-    bottom = o.dress === 'long' ? -0.09 * h : -0.28 * h;
-    const flare = o.dress === 'long' ? 1.7 : 1.5;
-    T.shape([[-tw * 0.55 + lean, top - 0.012 * h], [-tw + lean, top + 0.03 * h], [-tw * 0.78, hipY + 0.08 * h], [-tw * flare, bottom],
-      [tw * flare * 1.05, bottom], [tw * 0.8, hipY + 0.08 * h], [tw + lean, top + 0.03 * h], [tw * 0.55 + lean, top - 0.012 * h]], { ...k, closed: true, fill });
-  } else {
-    bottom = hipY + 0.035 * h;
-    T.shape([[-tw * 0.55 + lean, top - 0.012 * h], [-tw + lean, top + 0.03 * h], [-tw * 0.82, bottom], [tw * 0.86, bottom],
-      [tw + lean, top + 0.03 * h], [tw * 0.55 + lean, top - 0.012 * h]], { ...k, closed: true, fill });
-    if (o.skirt) T.shape([[-tw * 0.85, hipY + 0.02 * h], [-tw * 1.35, -0.27 * h], [tw * 1.4, -0.27 * h], [tw * 0.9, hipY + 0.02 * h]], { ...k, closed: true, fill: o.skirt });
-  }
-  if (o.stripes) {
-    const end = o.dress ? bottom - 0.02 * h : bottom - 0.01 * h;
-    for (let y = top + 0.05 * h; y < end; y += 0.05 * h) {
-      const f = o.dress ? 1 + ((y - top) / (bottom - top)) * (o.dress === 'long' ? 0.6 : 0.45) : 0.9;
-      T.line(-tw * f + 1, y, tw * f - 1, y + 0.004 * h, { ...k, cls: 'ink stripe' });
+/** Catmull–Rom resample through the points. */
+function sample(pts, step = 2.2) {
+  if (pts.length < 2) return pts.slice();
+  const out = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+    const n = Math.max(1, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / step));
+    for (let k = 0; k < n; k++) {
+      const t = k / n, t2 = t * t, t3 = t2 * t;
+      out.push([0, 1].map((j) => 0.5 * (2 * p1[j] + (-p0[j] + p2[j]) * t + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t2 + (-p0[j] + 3 * p1[j] - 3 * p2[j] + p3[j]) * t3)));
     }
   }
-  if (o.cardigan) T.line(tw * 0.3 + lean, top + 0.01 * h, tw * 0.25, bottom - 0.01 * h, k);
-  if (o.backpack) T.shape([[-tw * 0.95, top + 0.02 * h], [-tw * 1.75, top + 0.05 * h], [-tw * 1.7, top + 0.22 * h], [-tw * 0.9, top + 0.23 * h]], { ...k, closed: true, fill: kid ? WHITE : DARK });
-
-  // head on a short neck
-  const head = svgEl('g', { class: 'head' }, g);
-  const Hd = P.with(head);
-  const cx = lean + 0.012 * h;
-  Hd.shape([[cx - hr * 0.3, top + 0.004 * h], [cx - hr * 0.28, headY + hr * 0.7], [cx + hr * 0.3, headY + hr * 0.7], [cx + hr * 0.32, top + 0.004 * h]], { ...k, closed: true, fill: WHITE });
-  hair(Hd, o.hair, h, headY, hr, lean, 'back');
-  if (o.hair !== 'hijab') Hd.shape(ellipsePts(cx, headY, hr * 0.9, hr * 1.05, 18), { ...k, closed: true, fill: WHITE });
-  hair(Hd, o.hair, h, headY, hr, lean, 'front');
-  if (o.glasses) Hd.line(cx + hr * 0.2, headY - hr * 0.05, cx + hr * 0.95, headY - hr * 0.05, { ...k, cls: 'ink thin' });
-
-  const armF = svgEl('g', { class: 'arm f' + (o.armF ? ' ' + o.armF : '') }, g);
-  arm(P.with(armF), h, shY, 0.03 * h, o, true);
-  accessories(P, o, h, hipY, shY);
-  return g;
+  out.push(pts[pts.length - 1]);
+  return out;
 }
 
-function arm(pen, h, shY, x, o, front) {
-  const k = { amp: 0.45, step: 4 };
-  const w0 = 0.042 * h, w1 = 0.026 * h, len = 0.31 * h;
-  pen.shape([[x - w0 * 0.5, shY + 0.01 * h], [x - w1 * 0.5, shY + len], [x + w1 * 0.5, shY + len], [x + w0 * 0.5, shY + 0.01 * h]], { ...k, closed: true, fill: o.sleeve ?? o.top ?? WHITE });
-  pen.shape(ellipsePts(x + 0.004 * h, shY + len + 0.014 * h, 0.014 * h, 0.018 * h, 10), { ...k, closed: true, fill: WHITE });
-  if (front && o.holds === 'flag') {
-    pen.line(x, shY + len, x + 0.02 * h, shY - 0.18 * h, k);
-    pen.shape([[x + 0.02 * h, shY - 0.18 * h], [x + 0.14 * h, shY - 0.14 * h], [x + 0.02 * h, shY - 0.1 * h]], { ...k, closed: true, fill: DARK });
+/** The part of a polyline between fractions a and b of its samples. */
+function trim(pts, a, b) {
+  const s = sample(pts, 1);
+  return s.slice(Math.floor(a * (s.length - 1)), Math.max(Math.floor(a * (s.length - 1)) + 2, Math.ceil(b * (s.length - 1)) + 1));
+}
+
+/** A tapered, pressure-varying brush stroke along pts. */
+function brush(P, pts, w, o = {}) {
+  const s = sample(pts, 2.2);
+  if (s.length < 2) return;
+  const n = s.length, ph = P.rand() * 6.28, fr = 0.3 + P.rand() * 0.25;
+  const t0 = o.t0 ?? 0.16, t1 = o.t1 ?? 0.22;
+  const L = [], R = [];
+  for (let i = 0; i < n; i++) {
+    const a = s[Math.max(0, i - 1)], b = s[Math.min(n - 1, i + 1)];
+    let dx = b[0] - a[0], dy = b[1] - a[1];
+    const d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d;
+    const t = n > 1 ? i / (n - 1) : 0;
+    const taper = Math.pow(Math.max(0, Math.min(1, t / t0, (1 - t) / t1)), 0.5);
+    const hw = (w * (0.3 + 0.7 * taper) * (0.82 + 0.3 * Math.sin(i * fr + ph))) / 2;
+    L.push([s[i][0] - dy * hw, s[i][1] + dx * hw]);
+    R.push([s[i][0] + dy * hw, s[i][1] - dx * hw]);
   }
-  if (front && o.holds === 'cane') pen.line(x + 0.01 * h, shY + len, x + 0.07 * h, 0, k);
-  if (front && o.holds === 'book') pen.shape([[x - 0.02 * h, shY + len - 0.05 * h], [x + 0.07 * h, shY + len - 0.07 * h], [x + 0.08 * h, shY + len + 0.04 * h], [x - 0.01 * h, shY + len + 0.05 * h]], { ...k, closed: true, fill: DARK });
-  if (front && o.holds === 'phone') pen.shape([[x + 0.0 * h, shY + len - 0.04 * h], [x + 0.035 * h, shY + len - 0.045 * h], [x + 0.04 * h, shY + len + 0.02 * h], [x + 0.005 * h, shY + len + 0.025 * h]], { ...k, closed: true, fill: DARK });
+  const poly = L.concat(R.reverse());
+  return svgEl('path', { d: 'M' + poly.map((p) => f1(p[0]) + ' ' + f1(p[1])).join('L') + 'Z', fill: o.fill ?? DARK }, P.g);
 }
 
-function hair(pen, kind, h, y, r, lean, layer) {
-  const k = { amp: 0.4, step: 3 };
-  const cx = lean + 0.012 * h;
-  const cap = (col, extra = 0) => pen.shape([
-    [cx + r * 0.95, y - r * 0.15], [cx + r * 0.6, y - r * 1.05 - extra], [cx - r * 0.2, y - r * 1.2 - extra],
-    [cx - r * 1.05, y - r * 0.5], [cx - r * 1.0, y + r * 0.45], [cx - r * 0.35, y + r * 0.2],
-    [cx + r * 0.1, y - r * 0.45], [cx + r * 0.7, y - r * 0.5],
-  ], { ...k, closed: true, fill: col });
+/** A flat fill with no outline (the brush strokes go on top). */
+function fill(P, pts, color) {
+  if (!color) return;
+  return svgEl('path', { d: pathD(sample(pts, 4)) + 'Z', fill: color }, P.g);
+}
+
+/** Left/right edge lines of a limb running through joints with widths. */
+function edges(joints, widths) {
+  const L = [], R = [];
+  joints.forEach((p, i) => {
+    const a = joints[Math.max(0, i - 1)], b = joints[Math.min(joints.length - 1, i + 1)];
+    let dx = b[0] - a[0], dy = b[1] - a[1];
+    const d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d;
+    const hw = widths[i] / 2;
+    L.push([p[0] - dy * hw, p[1] + dx * hw]); // back / outer side for a limb pointing down
+    R.push([p[0] + dy * hw, p[1] - dx * hw]);
+  });
+  return [L, R];
+}
+
+const ell = (c, rx, ry, a0, a1, step = 12, k = 1, dy = 0) => {
+  const out = [];
+  const n = Math.max(2, Math.ceil(Math.abs(a1 - a0) / step));
+  for (let i = 0; i <= n; i++) { const a = (a0 + ((a1 - a0) * i) / n) * DEG; out.push([c[0] + Math.cos(a) * rx * k, c[1] + dy + Math.sin(a) * ry * k]); }
+  return out;
+};
+
+/** Horizontal bands across a closed outline (stripes). */
+function bands(P, poly, y0, y1, gap, thick) {
+  for (let y = y0; y < y1 - thick * 0.5; y += gap) {
+    const yc = y + thick / 2, xs = [];
+    for (let i = 0; i < poly.length; i++) {
+      const [ax, ay] = poly[i], [bx, by] = poly[(i + 1) % poly.length];
+      if ((ay <= yc && by > yc) || (by <= yc && ay > yc)) xs.push(ax + ((yc - ay) / (by - ay)) * (bx - ax));
+    }
+    xs.sort((a, b) => a - b);
+    for (let k = 0; k + 1 < xs.length; k += 2) {
+      const x0 = xs[k] + 0.6, x1 = xs[k + 1] - 0.6, tilt = (P.rand() - 0.5) * 1.6;
+      if (x1 - x0 < 1) continue;
+      fill(P, [[x0, y - tilt], [x1, y + tilt], [x1, y + thick + tilt], [x0, y + thick - tilt]], DARK);
+    }
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Poses                                                                */
+/* ------------------------------------------------------------------ */
+
+// [thigh angle, knee bend] for the front (f) and back (b) leg, [upper arm, elbow bend] for arms
+const WALK = [
+  { lf: [24, 5], lb: [-22, 18], af: [-18, 12], ab: [16, 22] },
+  { lf: [3, 4], lb: [12, 42], af: [-3, 12], ab: [4, 16] },
+  { lf: [-22, 18], lb: [24, 5], af: [16, 22], ab: [-18, 12] },
+  { lf: [12, 42], lb: [3, 4], af: [4, 16], ab: [-3, 12] },
+];
+const STAND = { lf: [5, 3], lb: [-4, 3], af: [4, 8], ab: [-5, 8] };
+
+function poseFor(o, base, standing) {
+  const p = { ...base };
+  if (o.armF === 'hold') p.af = [24, 8];
+  if (o.armB === 'hold') p.ab = [-28, 6];
+  if (o.armF === 'leash') p.af = [32, 18];
+  if (o.armF === 'still' || o.holds === 'cane') p.af = [10, 10];
+  if (o.holds === 'flag' || o.holds === 'phone' || o.holds === 'book') p.af = [8, 70];
+  if (o.armF === 'point' && standing) p.af = [150, 8];
+  return p;
+}
+
+/* ------------------------------------------------------------------ */
+/* A person                                                             */
+/* ------------------------------------------------------------------ */
+
+function figure(P, o, pose) {
+  const h = (o.h ?? 1) * H, kid = (o.h ?? 1) < 0.7;
+  const bw = kid ? 2.2 : 2.9;
+  const wide = o.wide ?? 1, sw = Math.sqrt(wide);
+  const ry = (kid ? 0.088 : 0.064) * h, rx = ry * 0.8;
+  const thigh = (kid ? 0.2 : 0.245) * h, shin = (kid ? 0.19 : 0.235) * h, ankH = 0.026 * h;
+  const torsoLen = (kid ? 0.31 : 0.33) * h;
+  const bare = o.legs === 'bare';
+  const legDrop = (p) => thigh * Math.cos(p[0] * DEG) + shin * Math.cos((p[0] - p[1]) * DEG);
+  const hipY = -Math.max(legDrop(pose.lf), legDrop(pose.lb)) - ankH;
+  const hip = [0, hipY];
+  const sh = [0.022 * h + (o.lean ?? 0), hipY - torsoLen];
+  const top = o.top ?? PAPER;
+  const pantsDark = o.pants === DARK && !bare;
+  const legFill = bare ? PAPER : (o.pants && o.pants !== DARK ? o.pants : PAPER);
+  const wrists = {};
+
+  const leg = (side) => {
+    const p = side === 'f' ? pose.lf : pose.lb;
+    const topP = [hip[0] + (side === 'f' ? 0.014 : -0.016) * h, hip[1]];
+    const knee = at(topP, thigh, p[0]), ank = at(knee, shin, p[0] - p[1]);
+    const k = bare ? 0.68 : 1;
+    const [L, R] = edges([topP, knee, ank], [0.066 * h * k * sw, 0.046 * h * k, 0.034 * h * k]);
+    fill(P, L.concat(R.slice().reverse()), legFill);
+    if (pantsDark) {
+      // scribbled dark trousers: loose strokes down the leg, paper showing between
+      for (const u of [-0.27, -0.09, 0.09, 0.27]) {
+        const mid = L.map((q, i) => [q[0] + (R[i][0] - q[0]) * (0.5 + u) + (P.rand() - 0.5) * 1.2, q[1] + (R[i][1] - q[1]) * (0.5 + u)]);
+        const a = P.rand() * 0.12;
+        brush(P, trim(mid, a, Math.min(1, a + 0.45 + P.rand() * 0.5)), bw * 0.72);
+      }
+    }
+    brush(P, trim(L, 0.02 + P.rand() * 0.06, 0.96 + P.rand() * 0.04), bw);
+    brush(P, trim(R, 0.06 + P.rand() * 0.1, 0.95 + P.rand() * 0.05), bw);
+    // shoe: a chunky rounded blob, toe forward, pitched with the shin
+    const rot = -(p[0] - p[1]) * 0.6;
+    const c = [ank[0] + Math.cos(rot * DEG) * 0.03 * h, ank[1] + 0.006 * h + Math.sin(rot * DEG) * 0.03 * h];
+    const blob = ell([0, 0], 0.048 * h * (kid ? 1.1 : 1), 0.019 * h * (kid ? 1.2 : 1), -170, 175, 18).map(([x, y]) => {
+      const yy = y > 0 ? y * 0.7 : y;
+      return [c[0] + x * Math.cos(rot * DEG) - yy * Math.sin(rot * DEG), c[1] + x * Math.sin(rot * DEG) + yy * Math.cos(rot * DEG)];
+    });
+    fill(P, blob, o.shoes ?? PAPER);
+    brush(P, blob, bw * 0.95, { t0: 0.06, t1: 0.06 });
+  };
+
+  const arm = (side) => {
+    const a = side === 'f' ? pose.af : pose.ab;
+    const s = [sh[0] + (side === 'f' ? 0.016 : -0.034) * h * sw, sh[1] + 0.028 * h];
+    const up = (kid ? 0.14 : 0.155) * h, fore = (kid ? 0.13 : 0.14) * h;
+    const elbow = at(s, up, a[0]), wrist = at(elbow, fore, a[0] + a[1]);
+    const [L, R] = edges([s, elbow, wrist], [0.052 * h * sw, 0.038 * h, 0.028 * h]);
+    fill(P, L.concat(R.slice().reverse()), o.sleeve ?? top);
+    brush(P, trim(L, 0.0, 0.97), bw);
+    brush(P, trim(R, 0.25 + P.rand() * 0.15, 0.9 + P.rand() * 0.1), bw);
+    // the hand: a short rounded hook closing the sleeve
+    const hc = at(wrist, 0.012 * h, a[0] + a[1]);
+    brush(P, [L[2], [hc[0] - 0.006 * h, hc[1] + 0.008 * h], [hc[0] + 0.01 * h, hc[1] + 0.004 * h], R[2]], bw * 0.8, { t0: 0.2, t1: 0.3 });
+    wrists[side] = wrist;
+  };
+
+  const torsoPoly = () => {
+    const back = [[sh[0] - 0.05 * h * sw, sh[1] - 0.004 * h], [sh[0] - 0.078 * h * sw, sh[1] + 0.05 * h], [hip[0] - 0.068 * h * sw, hip[1] - 0.13 * h], [hip[0] - 0.07 * h * sw, hip[1] + 0.03 * h]];
+    const front = [[sh[0] + 0.038 * h * sw, sh[1] + 0.002 * h], [sh[0] + 0.07 * h * sw, sh[1] + 0.07 * h], [hip[0] + 0.058 * h * sw, hip[1] - 0.12 * h], [hip[0] + 0.07 * h * sw, hip[1] + 0.03 * h]];
+    return { back, front };
+  };
+
+  const head = () => {
+    const c = [sh[0] + 0.012 * h, sh[1] - 0.03 * h - ry * 0.95];
+    const neck = [[c[0] - 0.02 * h, sh[1] + 0.006 * h], [c[0] - 0.02 * h, c[1] + ry * 0.5], [c[0] + 0.022 * h, c[1] + ry * 0.6], [c[0] + 0.024 * h, sh[1] + 0.01 * h]];
+    hair(P, o.hair, c, rx, ry, 'back', bw);
+    fill(P, neck, PAPER);
+    brush(P, [neck[0], neck[1]], bw * 0.85, { t0: 0.3, t1: 0.3 });
+    if (o.hair === 'hijab') {
+      hair(P, 'hijab', c, rx, ry, 'front', bw);
+      return;
+    }
+    const face = ell(c, rx, ry, 0, 360, 15);
+    fill(P, face, PAPER);
+    const bald = o.hair === 'bald';
+    brush(P, ell(c, rx, ry, bald ? -175 : -55, bald ? 160 : 150, 12), bw, { t0: 0.12, t1: 0.2 });
+    hair(P, o.hair, c, rx, ry, 'front', bw);
+    if (o.glasses) brush(P, [[c[0] + rx * 0.25, c[1] - ry * 0.08], [c[0] + rx * 1.05, c[1] - ry * 0.12]], bw * 0.6, { t0: 0.2, t1: 0.2 });
+  };
+
+  /* draw back to front */
+  if (o.bag === 'handbag') { arm('b'); handbag(P, wrists.b, h, bw); } else arm('b');
+  leg('b');
+  leg('f');
+
+  const { back, front } = torsoPoly();
+  const outline = back.concat(front.slice().reverse());
+  // skirt / dress below the waist
+  if (o.dress || o.skirt) {
+    const long = o.dress === 'long';
+    const hemY = hip[1] + (long ? 0.42 : 0.19) * h;
+    const swing = (pose.lf[0] - pose.lb[0]) * 0.04;
+    const skirt = [[hip[0] - 0.072 * h * sw, hip[1] - 0.05 * h], [hip[0] - (long ? 0.13 : 0.115) * h * sw + swing, hemY],
+      [hip[0] + (long ? 0.135 : 0.12) * h * sw + swing, hemY + 0.006 * h], [hip[0] + 0.07 * h * sw, hip[1] - 0.05 * h]];
+    const col = o.skirt ?? top;
+    fill(P, skirt, col);
+    if (o.stripes && !o.skirt) bands(P, skirt, hip[1] - 0.04 * h, hemY, 0.052 * h, 0.026 * h);
+    brush(P, trim([skirt[0], skirt[1]], 0.05, 1), bw);
+    brush(P, trim([skirt[3], skirt[2]], 0.1, 0.95), bw);
+    brush(P, [[skirt[1][0] + 1, skirt[1][1]], [(skirt[1][0] + skirt[2][0]) / 2, hemY - 0.006 * h], [skirt[2][0] - 1, skirt[2][1]]], bw, { t0: 0.1, t1: 0.15 });
+  }
+  if (o.bag === 'tote') tote(P, sh, hip, h, bw);
+  fill(P, outline, top);
+  if (o.stripes) bands(P, outline, sh[1] + 0.045 * h, hip[1] + 0.005 * h, 0.05 * h, 0.024 * h);
+  brush(P, trim(back, 0.02, 1), bw);
+  brush(P, trim(front, 0.08 + P.rand() * 0.08, 0.92), bw);
+  brush(P, [back[0], [sh[0] - 0.01 * h, sh[1] - 0.012 * h], [sh[0] + 0.012 * h, sh[1] - 0.006 * h]], bw, { t0: 0.2, t1: 0.3 }); // shoulder
+  if (!o.dress && !o.skirt && top !== DARK) brush(P, trim([[back[3][0] + 1, back[3][1] - 0.01 * h], [front[3][0] - 1, front[3][1] - 0.012 * h]], 0.1, 0.8), bw * 0.9);
+  if (o.cardigan) brush(P, trim([[sh[0] + 0.03 * h, sh[1] + 0.03 * h], [hip[0] + 0.04 * h, hip[1] - 0.06 * h], [hip[0] + 0.05 * h, hip[1]]], 0.1, 0.9), bw * 0.9);
+  if (o.backpack) backpack(P, sh, h, bw, kid);
+  head();
+  arm('f');
+  holds(P, o, wrists.f, h, bw);
+}
+
+function hair(P, kind, c, rx, ry, layer, bw) {
+  const E = (a, k = 1) => [c[0] + Math.cos(a * DEG) * rx * k, c[1] + Math.sin(a * DEG) * ry * k];
+  const cap = (a0, col = DARK) => {
+    const pts = ell(c, rx, ry, a0, -215, 14, 1.12).concat(ell([c[0] + 0.3 * rx, c[1] + 0.32 * ry], rx, ry, -215, a0, 14, 0.72));
+    fill(P, pts, col);
+    if (col !== DARK) brush(P, pts, bw * 0.85, { t0: 0.05, t1: 0.05 });
+  };
+  const blob = (cc, r, col = DARK) => { const pts = ell(cc, r, r, 0, 340, 30); fill(P, pts, col); if (col !== DARK) brush(P, pts, bw * 0.8, { t0: 0.1, t1: 0.1 }); };
   switch (kind) {
     case 'long':
-      if (layer === 'back') pen.shape([[cx - r * 0.2, y - r * 1.1], [cx - r * 1.25, y - r * 0.2], [cx - r * 1.3, y + r * 2.3], [cx - r * 0.1, y + r * 2.1], [cx + r * 0.2, y + r * 0.4]], { ...k, closed: true, fill: DARK });
-      else cap(DARK);
+      if (layer === 'back') fill(P, [E(150, 1.1), E(210, 1.15), [c[0] - 1.2 * rx, c[1] + 1.6 * ry], [c[0] - 1.0 * rx, c[1] + 2.4 * ry], [c[0] - 0.15 * rx, c[1] + 2.1 * ry], [c[0] - 0.05 * rx, c[1] + 0.6 * ry]], DARK);
+      else cap(-30);
       break;
     case 'bun':
     case 'bun-grey': {
-      const col = kind === 'bun' ? DARK : GREY;
-      if (layer === 'back') pen.shape(ellipsePts(cx - r * 0.85, y - r * 0.9, r * 0.45, r * 0.42, 12), { ...k, closed: true, fill: col });
-      else cap(col);
+      const col = kind === 'bun' ? DARK : PAPER;
+      if (layer === 'back') blob(E(-140, 1.15), rx * 0.48, col);
+      else cap(-35, col);
       break;
     }
     case 'ponytail':
-      if (layer === 'back') pen.shape([[cx - r * 0.8, y - r * 0.6], [cx - r * 1.7, y + r * 0.2], [cx - r * 1.45, y + r * 1.2], [cx - r * 0.95, y - r * 0.1]], { ...k, closed: true, fill: DARK });
-      else cap(DARK);
+      if (layer === 'back') fill(P, [E(-170, 1), [c[0] - 1.75 * rx, c[1] + 0.2 * ry], [c[0] - 1.55 * rx, c[1] + 1.4 * ry], [c[0] - 1.0 * rx, c[1] + 0.3 * ry]], DARK);
+      else cap(-35);
       break;
     case 'afro':
       if (layer === 'back') {
         const pts = [];
-        for (let i = 0; i <= 28; i++) { const a = (i / 28) * Math.PI * 2; const rr = r * (1.45 + 0.1 * Math.sin(a * 9)); pts.push([cx - r * 0.25 + Math.cos(a) * rr, y - r * 0.35 + Math.sin(a) * rr * 0.95]); }
-        pen.shape(pts, { ...k, closed: true, fill: DARK });
+        for (let i = 0; i <= 30; i++) { const a = (i / 30) * Math.PI * 2; const r = 1.42 + 0.1 * Math.sin(a * 9); pts.push([c[0] - 0.3 * rx + Math.cos(a) * rx * r, c[1] - 0.3 * ry + Math.sin(a) * ry * r * 0.95]); }
+        fill(P, pts, DARK);
       }
       break;
     case 'bald':
-      if (layer === 'front') pen.shape([[cx - r * 0.95, y - r * 0.2], [cx - r * 0.75, y + r * 0.55], [cx - r * 0.35, y + r * 0.35], [cx - r * 0.55, y - r * 0.25]], { ...k, closed: true, fill: GREY });
+      if (layer === 'front') fill(P, ell(c, rx, ry, 140, 215, 12, 1.08).concat(ell(c, rx, ry, 215, 140, 12, 0.7)), DARK);
       break;
     case 'cap':
-      if (layer === 'front') {
-        cap(DARK);
-        pen.shape([[cx - r * 0.95, y - r * 0.35], [cx - r * 0.2, y - r * 1.25], [cx + r * 0.7, y - r * 0.85], [cx + r * 1.6, y - r * 0.55], [cx + r * 0.75, y - r * 0.4]], { ...k, closed: true, fill: LIGHT });
-      }
+      if (layer === 'front') { cap(-40); fill(P, [E(-25, 1.02), [c[0] + 1.8 * rx, c[1] - 0.32 * ry], [c[0] + 1.75 * rx, c[1] - 0.15 * ry], E(-8, 1.0)], DARK); }
       break;
     case 'pigtails':
-      if (layer === 'back') {
-        pen.shape(ellipsePts(cx - r * 1.15, y + r * 0.1, r * 0.38, r * 0.5, 10), { ...k, closed: true, fill: DARK });
-      } else cap(DARK);
+      if (layer === 'back') { blob(E(160, 1.25), rx * 0.42); blob(E(130, 1.35), rx * 0.34); } else cap(-35);
       break;
     case 'bowl':
-      if (layer === 'front') pen.shape([[cx + r * 0.95, y - r * 0.05], [cx + r * 0.8, y - r * 0.85], [cx - r * 0.1, y - r * 1.2], [cx - r * 1.05, y - r * 0.6], [cx - r * 1.05, y + r * 0.35], [cx - r * 0.5, y + r * 0.1], [cx + r * 0.6, y - r * 0.1]], { ...k, closed: true, fill: DARK });
+      if (layer === 'front') cap(-8);
       break;
     case 'hijab':
       if (layer === 'back') {
-        pen.shape([[cx + r * 0.95, y - r * 0.4], [cx + r * 0.55, y - r * 1.25], [cx - r * 0.5, y - r * 1.35], [cx - r * 1.35, y - r * 0.4],
-          [cx - r * 1.45, y + r * 1.6], [cx - r * 0.2, y + r * 2.6], [cx + r * 1.1, y + r * 2.1], [cx + r * 1.0, y + r * 0.9]], { ...k, closed: true, fill: DARK });
-        pen.shape(ellipsePts(cx + r * 0.25, y + r * 0.08, r * 0.72, r * 0.86, 18), { ...k, closed: true, fill: WHITE });
+        fill(P, ell(c, rx, ry, -55, -225, 14, 1.24).concat([[c[0] - 1.35 * rx, c[1] + 2.6 * ry], [c[0] + 0.45 * rx, c[1] + 2.9 * ry], [c[0] + 1.25 * rx, c[1] + 1.7 * ry], [c[0] + 0.95 * rx, c[1] + 0.8 * ry]]), DARK);
+      } else {
+        fill(P, ell([c[0] + 0.3 * rx, c[1] + 0.12 * ry], rx * 0.66, ry * 0.8, 0, 360, 20), PAPER);
       }
       break;
     case 'short':
     default:
-      if (layer === 'front') cap(DARK);
+      if (layer === 'front') cap(-40);
   }
 }
 
-function accessories(P, o, h, hipY, shY) {
-  const k = { amp: 0.4, step: 3.5 };
-  if (o.bag === 'handbag') {
-    P.shape([[0.07 * h, hipY - 0.02 * h], [0.16 * h, hipY - 0.03 * h], [0.17 * h, hipY + 0.07 * h], [0.06 * h, hipY + 0.08 * h]], { ...k, closed: true, fill: LIGHT });
-    P.shape([[0.08 * h, hipY - 0.02 * h], [0.11 * h, hipY - 0.08 * h], [0.15 * h, hipY - 0.03 * h]], k);
-  }
-  if (o.bag === 'tote') {
-    P.shape([[-0.12 * h, shY + 0.02 * h], [-0.14 * h, hipY + 0.02 * h]], k);
-    P.shape([[-0.2 * h, hipY - 0.02 * h], [-0.08 * h, hipY - 0.03 * h], [-0.07 * h, hipY + 0.12 * h], [-0.21 * h, hipY + 0.12 * h]], { ...k, closed: true, fill: WHITE });
-  }
+function handbag(P, w, h, bw) {
+  const b = [[w[0] - 0.035 * h, w[1] + 0.02 * h], [w[0] + 0.04 * h, w[1] + 0.02 * h], [w[0] + 0.045 * h, w[1] + 0.075 * h], [w[0] - 0.04 * h, w[1] + 0.075 * h]];
+  fill(P, b, DARK);
+  brush(P, [[w[0] - 0.02 * h, w[1] + 0.02 * h], [w[0], w[1] - 0.005 * h], [w[0] + 0.025 * h, w[1] + 0.02 * h]], bw * 0.8, { t0: 0.2, t1: 0.2 });
 }
 
-function dog(pen) {
-  const g = pen.group({ class: 'dog' });
-  const P = pen.with(g);
-  const k = { amp: 0.35, step: 3 };
-  for (const [x, cls] of [[-10, 'leg b'], [10, 'leg b2'], [-14, 'leg f'], [6, 'leg f2']]) {
-    const lg = svgEl('g', { class: cls }, g);
-    P.with(lg).line(x, -9, x + 1, 0, k);
+function tote(P, sh, hip, h, bw) {
+  const b = [[hip[0] - 0.13 * h, hip[1] - 0.06 * h], [hip[0] - 0.03 * h, hip[1] - 0.065 * h], [hip[0] - 0.025 * h, hip[1] + 0.06 * h], [hip[0] - 0.14 * h, hip[1] + 0.065 * h]];
+  brush(P, [[sh[0] - 0.03 * h, sh[1]], [hip[0] - 0.11 * h, hip[1] - 0.06 * h]], bw * 0.8, { t0: 0.1, t1: 0.1 });
+  fill(P, b, PAPER);
+  brush(P, b.concat([b[0]]), bw, { t0: 0.05, t1: 0.08 });
+}
+
+function backpack(P, sh, h, bw, kid) {
+  const k = kid ? 1.2 : 1;
+  const b = [[sh[0] - 0.05 * h, sh[1] + 0.01 * h], [sh[0] - 0.14 * h * k, sh[1] + 0.03 * h], [sh[0] - 0.14 * h * k, sh[1] + 0.2 * h * k], [sh[0] - 0.06 * h, sh[1] + 0.21 * h * k]];
+  fill(P, b, PAPER);
+  brush(P, b, bw, { t0: 0.08, t1: 0.1 });
+  brush(P, [[sh[0] + 0.01 * h, sh[1] + 0.005 * h], [sh[0] + 0.04 * h, sh[1] + 0.1 * h]], bw * 0.8, { t0: 0.2, t1: 0.2 });
+}
+
+function holds(P, o, w, h, bw) {
+  if (!w) return;
+  if (o.holds === 'cane') brush(P, [[w[0], w[1] - 0.01 * h], [w[0] + 0.06 * h, 0]], bw * 0.9, { t0: 0.05, t1: 0.1 });
+  if (o.holds === 'flag') {
+    brush(P, [[w[0] + 0.005 * h, w[1] + 0.03 * h], [w[0] + 0.012 * h, w[1] - 0.36 * h]], bw * 0.8, { t0: 0.1, t1: 0.05 });
+    fill(P, [[w[0] + 0.012 * h, w[1] - 0.36 * h], [w[0] + 0.13 * h, w[1] - 0.31 * h], [w[0] + 0.01 * h, w[1] - 0.26 * h]], DARK);
   }
-  const tail = svgEl('g', { class: 'tail' }, g);
-  P.with(tail).shape([[-17, -12], [-24, -19], [-27, -24]], k);
-  P.shape(ellipsePts(-2, -12, 17, 6.5, 18), { ...k, closed: true, fill: WHITE });
-  P.shape(ellipsePts(17, -18, 6.5, 5.5, 14), { ...k, closed: true, fill: WHITE });
-  P.shape([[13, -22], [10, -14], [14, -13]], { ...k, fill: DARK });
-  P.shape(ellipsePts(24, -17, 1.6, 1.6, 6), { ...k, closed: true, fill: DARK, cls: 'ink thin' });
-  P.shape(ellipsePts(19, -19.5, 0.9, 0.9, 6), { ...k, closed: true, fill: DARK, cls: 'ink thin' });
-  return g;
+  if (o.holds === 'book') fill(P, [[w[0] - 0.01 * h, w[1] - 0.03 * h], [w[0] + 0.06 * h, w[1] - 0.045 * h], [w[0] + 0.07 * h, w[1] + 0.03 * h], [w[0], w[1] + 0.04 * h]], DARK);
+  if (o.holds === 'phone') fill(P, [[w[0], w[1] - 0.04 * h], [w[0] + 0.03 * h, w[1] - 0.045 * h], [w[0] + 0.035 * h, w[1] + 0.01 * h], [w[0] + 0.005 * h, w[1] + 0.015 * h]], DARK);
+  if (o.armF === 'leash' && o.leashTo) brush(P, [w, [(w[0] + o.leashTo[0]) / 2, Math.max(w[1], o.leashTo[1]) + 0.04 * h], o.leashTo], bw * 0.55, { t0: 0.05, t1: 0.05 });
+}
+
+/* ------------------------------------------------------------------ */
+/* The dog, in the same brush                                           */
+/* ------------------------------------------------------------------ */
+
+function dogFrame(P, k) {
+  const bw = 2.2;
+  const sw = [[18, -14], [-16, 14], [18, -14], [-16, 14]][k] ?? [4, -4];
+  const body = ell([-2, -13], 16, 6.5, 0, 360, 18);
+  for (const [x, a] of [[-11, sw[1]], [10, sw[0]], [-15, -sw[1] * 0.6], [6, -sw[0] * 0.6]]) {
+    const foot = at([x, -10], 10, a);
+    brush(P, [[x, -10], foot], bw, { t0: 0.05, t1: 0.3 });
+  }
+  fill(P, body, PAPER);
+  brush(P, trim(body.concat([body[0]]), 0.02, 0.98), bw, { t0: 0.05, t1: 0.08 });
+  brush(P, [[-17, -15], [-23, -21], [-25, -27 + (k % 2) * 3]], bw, { t0: 0.05, t1: 0.3 });
+  const headPts = ell([16, -19], 6.5, 5.5, 0, 360, 24);
+  fill(P, headPts, PAPER);
+  brush(P, trim(headPts.concat([headPts[0]]), 0.05, 0.95), bw, { t0: 0.05, t1: 0.05 });
+  fill(P, [[12, -23], [9, -14], [14, -14]], DARK);
+  fill(P, ell([22.5, -18], 1.6, 1.6, 0, 340, 60), DARK);
 }
 
 /* little reaction bubbles, shown while a group pauses */
@@ -290,24 +471,34 @@ export function startVisitors(svg, { observeEl }) {
   let last = 0, nextSpawn = 0, running = false, raf = 0, seed = 1;
   const narrow = () => window.innerWidth < 760;
 
+  // four walking frames and a standing one; CSS shows one at a time
+  const FRAME = 0.18; // seconds per walking frame
+  function frames(parent, draw) {
+    for (let i = 0; i < 5; i++) {
+      const fg = svgEl('g', { class: i < 4 ? 'fr' : 'stand' }, parent);
+      if (i < 4) fg.style.setProperty('--fd', `${-(((4 - i) % 4) * FRAME).toFixed(2)}s`);
+      draw({ g: fg, rand: rng(seed++ * 7919) }, i);
+    }
+  }
+
   function build(name) {
     const def = CAST[name];
     const g = svgEl('g', { class: 'visitor-group', 'data-cast': name }, layer);
     const inner = svgEl('g', { class: 'walker' }, g);
-    const pen = makePen(inner, { seed: seed++ * 97, amp: 0.45, step: 3.5 });
     // draw back-most members first
     const order = [...def.members].sort((a, b) => a.dy - b.dy);
     for (const m of order) {
       const mg = svgEl('g', { transform: `translate(${m.dx} ${m.dy})`, class: 'member' }, inner);
-      person(pen.with(mg), m.o);
-      mg.style.setProperty('--delay', `${-(rand() * 0.8).toFixed(2)}s`);
+      mg.style.setProperty('--delay', `${-(rand() * 0.72).toFixed(2)}s`);
+      const o = def.dog && m.dx === 0 ? { ...m.o, leashTo: [49, -14] } : m.o;
+      frames(mg, (P, i) => figure(P, o, poseFor(o, i < 4 ? WALK[i] : STAND, i === 4)));
     }
-    if (def.hold) pen.shape([[def.hold[0][0], def.hold[0][1]], [(def.hold[0][0] + def.hold[1][0]) / 2, def.hold[0][1] + 4], [def.hold[1][0], def.hold[1][1]]], { amp: 0.3, step: 3 });
     if (def.dog) {
       const dg = svgEl('g', { transform: 'translate(34 4)', class: 'member' }, inner);
-      dog(pen.with(dg));
-      pen.shape([[4, -50], [20, -30], [40, -16]], { amp: 0.3, step: 3, cls: 'ink thin' });
+      dg.style.setProperty('--delay', '-0.1s');
+      frames(dg, (P, i) => dogFrame(P, i));
     }
+    const pen = makePen(inner, { seed: seed++ * 97, amp: 0.45, step: 3.5 });
     bubble(pen, def.react, 6, -128);
     return g;
   }

@@ -36,20 +36,6 @@ export function drawHall(svg) {
   const bp = makePen(art, { map: B, seed: 31, amp: 0.6, step: 5 });
   const rp = makePen(art, { map: R, seed: 41, amp: 0.8, step: 7 });
 
-  // picture rails and skirting boards, faint
-  const faint = { cls: 'ink faint' };
-  lp.line(0, 18, 600, 18, faint); lp.line(0, 284, 600, 284, faint);
-  bp.line(0, 8, 193, 8, faint); bp.line(0, 116, 193, 116, faint);
-  rp.line(0, 18, 330, 18, faint); rp.line(0, 284, 330, 284, faint);
-  pen.line(0, 312, 272, 305, faint); pen.line(0, 576, 272, 570, faint);
-
-  // floorboards converging towards the back of the hall
-  const vp = [760, 400];
-  for (const bx of [-140, 120, 380, 640, 900, 1160]) {
-    const t0 = (476 - vp[1]) / (650 - vp[1]);
-    pen.line(vp[0] + (bx - vp[0]) * t0, 476, bx, 650, faint);
-  }
-
   /* ---- item 8: world map on the left wall ---- */
   drawMap(svg, art, L);
 
@@ -66,7 +52,6 @@ export function drawHall(svg) {
 
   /* ---- items 10/11: back wall — doorway and a small curated group ---- */
   bp.shape(gothicPts(10, 30, 42, 92), { closed: true, fill: '#e7e5de' });
-  bp.shape(gothicPts(15, 37, 32, 85), { closed: true, cls: 'ink faint' });
   {
     let p = bp.with(art);
     drawArt(p, 'house', drawFrame(p, 'double', 66, 24, 46, 36));
@@ -145,7 +130,6 @@ function drawMap(svg, art, L) {
     svgEl('path', { d, class: 'ink thin', fill: 'none' }, outlines);
   }
   // equator & a tiny compass rose
-  mp.shape([[0, 289], [1000, 289]], { cls: 'ink faint dash', parent: outlines });
   const cx = 70, cy = 410;
   mp.shape([[cx, cy - 46], [cx + 10, cy], [cx, cy + 46], [cx - 10, cy]], { closed: true, cls: 'ink thin', parent: outlines });
   mp.shape([[cx - 46, cy], [cx + 46, cy]], { cls: 'ink thin', parent: outlines });

@@ -99,7 +99,6 @@ export function drawFrame(pen, kind, x, y, w, h, o = {}) {
       const a = o.a ?? m * 0.06, b = o.b ?? m * 0.1, orn = o.orn ?? m * 0.14;
       pen.rect(x, y, w, h, { fill: o.frameFill ?? '#f7f6f1' });
       pen.rect(x + a, y + a, w - 2 * a, h - 2 * a);
-      if (o.bevel) pen.rect(x + b - o.bevel, y + b - o.bevel, w - 2 * (b - o.bevel), h - 2 * (b - o.bevel), { cls: 'ink faint' });
       pen.rect(x + b, y + b, w - 2 * b, h - 2 * b, { fill: o.paper === null ? 'none' : paper });
       crest(pen, x + w / 2, y, w * 0.5, orn, -1);
       crest(pen, x + w / 2, y + h, w * 0.5, orn, 1);

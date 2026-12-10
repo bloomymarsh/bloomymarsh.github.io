@@ -13,42 +13,62 @@ import { motion } from './sketch.js';
 export { THREE };
 
 /**
- * Patch a standard material for the museum look: a dark, grainy "gothic
- * print" monochrome (crushed blacks, engraved edges, speckled highlights
- * that bring out the model's texture) that warms to an orange duotone via
- * uHover.
+ * Patch a standard material for the museum look: a dark "gothic print"
+ * monochrome — deep shadows, engraved edges and small speckled spots that
+ * are fixed to the model's surface (they turn with it, like texture on an
+ * old cast) — warming to an orange duotone via uHover. uExposure lets each
+ * model sit at the right darkness.
  */
 export function tint(material, uniforms) {
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uHover = uniforms.uHover;
-    shader.uniforms.uGrain = uniforms.uGrain;
-    shader.fragmentShader = 'uniform float uHover;\nuniform float uGrain;\n' + shader.fragmentShader.replace(
+    shader.uniforms.uExposure = uniforms.uExposure;
+    shader.uniforms.uSpot = uniforms.uSpot;
+    shader.vertexShader = 'varying vec3 vSpotPos;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      '#include <begin_vertex>\n      vSpotPos = position;',
+    );
+    shader.fragmentShader = `uniform float uHover;
+uniform float uExposure;
+uniform float uSpot;
+varying vec3 vSpotPos;
+float spotHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+vec3 spotHash3(vec3 p) { return vec3(spotHash(p), spotHash(p + 31.7), spotHash(p + 57.3)); }
+// round spots: one jittered dot per cell, of random size; 0 outside a dot
+float spots(vec3 p) {
+  vec3 c = floor(p), f = fract(p);
+  float n = spotHash(c);
+  float r = mix(0.08, 0.34, spotHash(c + 11.0));
+  vec3 q = 0.25 + 0.5 * spotHash3(c);
+  return (n > 0.12 ? 1.0 : 0.0) * (1.0 - smoothstep(r * 0.55, r, length(f - q)));
+}
+` + shader.fragmentShader.replace(
       '#include <dithering_fragment>',
       `#include <dithering_fragment>
-      float lum = dot(gl_FragColor.rgb, vec3(0.299, 0.587, 0.114));
-      // texture/relief detail: local luminance change, drawn like engraving
-      float edge = clamp(fwidth(lum) * 1.6, 0.0, 0.4);
-      float g = pow(clamp(lum, 0.0, 1.0), 1.9);
-      g = smoothstep(0.02, 0.92, g) * 0.8;
-      g = clamp(g + edge * 0.55, 0.0, 1.0);
-      // screen-space grain, a little chunky, like a coarse halftone print
-      vec2 cell = floor(gl_FragCoord.xy / uGrain);
-      float n1 = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
-      float n2 = fract(sin(dot(cell + 17.0, vec2(39.3468, 11.135))) * 24634.6345);
-      g = clamp(g + (n1 + n2 - 1.0) * 0.17 * (0.3 + g), 0.0, 1.0);
-      g = mix(g, step(n1, g), 0.24);
-      g *= 0.88;
+      float lum = dot(gl_FragColor.rgb, vec3(0.299, 0.587, 0.114)) * uExposure;
+      float edge = clamp(fwidth(lum) * 1.4, 0.0, 0.35);
+      float g = pow(clamp(lum, 0.0, 1.0), 1.55);
+      g = smoothstep(0.02, 0.95, g) * 0.9;
+      g = clamp(g + edge * 0.45, 0.0, 1.0);
+      // speckles that sit on the surface: light flecks where it is lit,
+      // dark pits everywhere, at two sizes
+      vec3 sp = vSpotPos * uSpot;
+      float big = spots(sp), small = spots(sp * 2.3 + 7.0);
+      float lit = smoothstep(0.08, 0.6, g);
+      g += (big * 0.42 + small * 0.24) * lit;
+      g -= spots(sp * 1.7 + 19.0) * 0.16 * (0.3 + g);
+      g = clamp(g, 0.0, 1.0);
       vec3 ink = vec3(g) * vec3(1.0, 0.985, 0.96);
       vec3 warm = mix(vec3(0.09, 0.03, 0.0), vec3(1.0, 0.6, 0.18), smoothstep(0.0, 0.85, g));
       gl_FragColor.rgb = mix(ink, warm, uHover);`,
     );
   };
-  material.customProgramCacheKey = () => 'museum-gothic';
+  material.customProgramCacheKey = () => 'museum-gothic-spots';
   material.needsUpdate = true;
   return material;
 }
 
-export function createViewer(canvas, { cameraPos = [0, 0.6, 2.6], target = [0, 0.4, 0], fov = 30, autoSpin = 0.18, hoverEl = canvas } = {}) {
+export function createViewer(canvas, { cameraPos = [0, 0.6, 2.6], target = [0, 0.4, 0], fov = 30, autoSpin = 0.18, hoverEl = canvas, spotScale = 60 } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setClearColor(0x000000, 0);
@@ -68,7 +88,7 @@ export function createViewer(canvas, { cameraPos = [0, 0.6, 2.6], target = [0, 0
 
   const turntable = new THREE.Group();
   scene.add(turntable);
-  const uniforms = { uHover: { value: 0 }, uGrain: { value: 1.3 * renderer.getPixelRatio() } };
+  const uniforms = { uHover: { value: 0 }, uExposure: { value: 1 }, uSpot: { value: spotScale } };
 
   const state = { yaw: 0, vel: 0, hover: 0, hoverTarget: 0, lastInput: -1e9, dragging: false, visible: false, running: false };
   const tickers = new Set();
