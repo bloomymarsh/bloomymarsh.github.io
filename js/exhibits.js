@@ -6,7 +6,6 @@
  * gets its own frame and the projects simply stack.
  */
 import { svgEl, makePen, rectPts, ellipsePts, motion } from './sketch.js';
-import { drawFrame } from './art.js';
 
 const smooth = (t) => t * t * (3 - 2 * t);
 const clamp01 = (t) => Math.min(1, Math.max(0, t));
@@ -17,14 +16,6 @@ export function initExhibits(section) {
   const count = exhibits.length;
   const counter = section.querySelector('[data-exhibit-index]');
   const desktop = window.matchMedia('(min-width: 900px)');
-
-  // grand frame for every exhibit (only the first is shown on desktop)
-  exhibits.forEach((ex, i) => {
-    const host = ex.querySelector('.frame-art');
-    const svg = svgEl('svg', { viewBox: '0 0 1000 620', preserveAspectRatio: 'none', class: 'boil' }, host);
-    const pen = makePen(svg, { seed: 500 + (i === 0 ? 0 : i), amp: 1.5, step: 10 });
-    drawFrame(pen, 'ornate', 40, 40, 920, 540, { a: 14, b: 30, orn: 34, bevel: 7, frameFill: 'none', paper: null });
-  });
 
   drawInterstice(section.querySelector('[data-illustration="interstice"]'));
 

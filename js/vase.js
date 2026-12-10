@@ -22,7 +22,7 @@ export function initVase(root) {
     [0.45, 0.58], [0.39, 0.69], [0.34, 0.76], [0.33, 0.8], [0.345, 0.83], [0.33, 0.845], [0.3, 0.83], [0.29, 0.7],
   ].map(([r, y]) => new THREE.Vector2(r, y));
   const vaseGeo = new THREE.LatheGeometry(profile, 72);
-  const vase = new THREE.Mesh(vaseGeo, mat(0xf3f1ec, { roughness: 0.35, side: THREE.DoubleSide }));
+  const vase = new THREE.Mesh(vaseGeo, mat(0xb9b5ad, { roughness: 0.42, side: THREE.DoubleSide }));
   group.add(vase);
   // soft contact shadow
   const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.42, 40), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.12 }));

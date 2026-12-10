@@ -15,84 +15,94 @@ const H = 118; // adult height at scale 1 (feet at y = 0, facing +x)
 /* Drawing a person                                                     */
 /* ------------------------------------------------------------------ */
 
-const DARK = '#2b2b2b', GREY = '#a8a7a2', LIGHT = '#e8e6df', WHITE = '#fdfdfb';
+const DARK = '#1c1b19', GREY = '#c9c7c0', LIGHT = '#e3e1da', WHITE = '#fbfaf6';
 
 function person(pen, o) {
   const h = (o.h ?? 1) * H;
-  const g = pen.group({ class: 'body' + (o.cls ? ' ' + o.cls : '') });
+  const g = pen.group({ class: 'body' + ((o.h ?? 1) < 0.7 ? ' kid' : '') + (o.cls ? ' ' + o.cls : '') });
   const P = pen.with(g);
-  const k = { amp: 0.45, step: 3.5 };
-  const hipY = -0.47 * h, shY = -0.79 * h, headY = -0.885 * h, hr = 0.085 * h;
+  const k = { amp: 0.5, step: 4 };
+  // slim, naturalistic proportions (≈7.5 heads), like quick sketchbook figures
+  const hr = 0.068 * h, headY = -h + hr * 1.05, shY = -0.835 * h, hipY = -0.49 * h;
   const lean = o.lean ?? 0;
+  const kid = (o.h ?? 1) < 0.7;
 
   const legShape = (gg, dx) => {
     const lp = P.with(gg);
-    const w = 0.055 * h;
-    if (o.legs === 'bare') {
-      lp.shape([[dx - w * 0.35, hipY], [dx - w * 0.3, -0.04 * h], [dx + w * 0.3, -0.04 * h], [dx + w * 0.35, hipY]], { ...k, fill: WHITE });
-    } else {
-      lp.shape([[dx - w * 0.5, hipY], [dx - w * 0.42, -0.05 * h], [dx + w * 0.42, -0.05 * h], [dx + w * 0.55, hipY]], { ...k, fill: o.pants ?? WHITE });
-    }
-    lp.shape(ellipsePts(dx + 0.02 * h, -0.02 * h, 0.05 * h, 0.022 * h, 12), { ...k, closed: true, fill: o.shoes ?? DARK });
+    const wTop = (o.legs === 'bare' ? 0.034 : 0.05) * h, wBot = (o.legs === 'bare' ? 0.022 : 0.032) * h;
+    lp.shape([[dx - wTop * 0.55, hipY], [dx - wBot * 0.5, -0.045 * h], [dx + wBot * 0.5, -0.045 * h], [dx + wTop * 0.5, hipY]],
+      { ...k, closed: true, fill: o.legs === 'bare' ? WHITE : (o.pants ?? WHITE) });
+    // shoe: a solid black wedge pointing forward
+    lp.shape([[dx - 0.02 * h, -0.05 * h], [dx + 0.035 * h, -0.035 * h], [dx + 0.055 * h, -0.004 * h], [dx - 0.022 * h, 0]], { ...k, closed: true, fill: o.shoes ?? DARK });
   };
   const legB = svgEl('g', { class: 'leg b' }, g);
-  legShape(legB, -0.012 * h);
+  legShape(legB, -0.01 * h);
   const armB = svgEl('g', { class: 'arm b' + (o.armB ? ' ' + o.armB : '') }, g);
-  arm(P.with(armB), h, shY, -0.02 * h, o);
+  arm(P.with(armB), h, shY, -0.035 * h, o);
   const legF = svgEl('g', { class: 'leg f' }, g);
   legShape(legF, 0.012 * h);
 
-  // torso / dress
-  const tw = (o.wide ?? 1) * 0.12 * h;
+  // torso / dress — rounded shoulders, narrow waist
+  const tw = (o.wide ?? 1) * (kid ? 0.11 : 0.088) * h;
   const torso = svgEl('g', { class: 'torso' }, g);
   const T = P.with(torso);
-  const top = shY + 0.01 * h;
+  const top = shY;
+  const fill = o.top ?? WHITE;
+  let bottom;
   if (o.dress) {
-    const hem = o.dress === 'long' ? -0.07 * h : -0.27 * h;
-    const flare = o.dress === 'long' ? 1.55 : 1.45;
-    T.shape([[-tw * 0.9 + lean, top], [-tw * flare, hem], [tw * flare, hem], [tw * 0.9 + lean, top]], { ...k, closed: true, fill: o.top ?? WHITE });
+    bottom = o.dress === 'long' ? -0.09 * h : -0.28 * h;
+    const flare = o.dress === 'long' ? 1.7 : 1.5;
+    T.shape([[-tw * 0.55 + lean, top - 0.012 * h], [-tw + lean, top + 0.03 * h], [-tw * 0.78, hipY + 0.08 * h], [-tw * flare, bottom],
+      [tw * flare * 1.05, bottom], [tw * 0.8, hipY + 0.08 * h], [tw + lean, top + 0.03 * h], [tw * 0.55 + lean, top - 0.012 * h]], { ...k, closed: true, fill });
   } else {
-    T.shape([[-tw + lean, top], [-tw * 0.9, hipY + 0.03 * h], [tw * 0.95, hipY + 0.03 * h], [tw + lean, top]], { ...k, closed: true, fill: o.top ?? WHITE });
+    bottom = hipY + 0.035 * h;
+    T.shape([[-tw * 0.55 + lean, top - 0.012 * h], [-tw + lean, top + 0.03 * h], [-tw * 0.82, bottom], [tw * 0.86, bottom],
+      [tw + lean, top + 0.03 * h], [tw * 0.55 + lean, top - 0.012 * h]], { ...k, closed: true, fill });
+    if (o.skirt) T.shape([[-tw * 0.85, hipY + 0.02 * h], [-tw * 1.35, -0.27 * h], [tw * 1.4, -0.27 * h], [tw * 0.9, hipY + 0.02 * h]], { ...k, closed: true, fill: o.skirt });
   }
   if (o.stripes) {
-    const bottom = o.dress ? (o.dress === 'long' ? -0.1 * h : -0.3 * h) : hipY + 0.05 * h;
-    for (let y = top + 0.05 * h; y < bottom; y += 0.045 * h) T.line(-tw * 0.85, y, tw * 0.9, y + 0.004 * h, { ...k, cls: 'ink thin' });
+    const end = o.dress ? bottom - 0.02 * h : bottom - 0.01 * h;
+    for (let y = top + 0.05 * h; y < end; y += 0.05 * h) {
+      const f = o.dress ? 1 + ((y - top) / (bottom - top)) * (o.dress === 'long' ? 0.6 : 0.45) : 0.9;
+      T.line(-tw * f + 1, y, tw * f - 1, y + 0.004 * h, { ...k, cls: 'ink stripe' });
+    }
   }
-  if (o.cardigan) T.line(tw * 0.35 + lean, top + 0.02 * h, tw * 0.3, hipY + 0.06 * h, { ...k, cls: 'ink thin' });
-  if (o.backpack) T.shape([[-tw * 1.05, top + 0.03 * h], [-tw * 1.75, top + 0.06 * h], [-tw * 1.7, top + 0.2 * h], [-tw * 1.0, top + 0.21 * h]], { ...k, closed: true, fill: LIGHT });
+  if (o.cardigan) T.line(tw * 0.3 + lean, top + 0.01 * h, tw * 0.25, bottom - 0.01 * h, k);
+  if (o.backpack) T.shape([[-tw * 0.95, top + 0.02 * h], [-tw * 1.75, top + 0.05 * h], [-tw * 1.7, top + 0.22 * h], [-tw * 0.9, top + 0.23 * h]], { ...k, closed: true, fill: kid ? WHITE : DARK });
 
-  // head
+  // head on a short neck
   const head = svgEl('g', { class: 'head' }, g);
   const Hd = P.with(head);
-  Hd.line(0.01 * h + lean, shY, 0.012 * h + lean, headY + hr * 0.8, k);
+  const cx = lean + 0.012 * h;
+  Hd.shape([[cx - hr * 0.3, top + 0.004 * h], [cx - hr * 0.28, headY + hr * 0.7], [cx + hr * 0.3, headY + hr * 0.7], [cx + hr * 0.32, top + 0.004 * h]], { ...k, closed: true, fill: WHITE });
   hair(Hd, o.hair, h, headY, hr, lean, 'back');
-  if (o.hair !== 'hijab') Hd.shape(ellipsePts(lean + 0.005 * h, headY, hr, hr * 1.04, 20), { ...k, closed: true, fill: WHITE });
+  if (o.hair !== 'hijab') Hd.shape(ellipsePts(cx, headY, hr * 0.9, hr * 1.05, 18), { ...k, closed: true, fill: WHITE });
   hair(Hd, o.hair, h, headY, hr, lean, 'front');
-  face(Hd, o.face ?? 'smile', h, headY, hr, lean, o);
+  if (o.glasses) Hd.line(cx + hr * 0.2, headY - hr * 0.05, cx + hr * 0.95, headY - hr * 0.05, { ...k, cls: 'ink thin' });
 
   const armF = svgEl('g', { class: 'arm f' + (o.armF ? ' ' + o.armF : '') }, g);
   arm(P.with(armF), h, shY, 0.03 * h, o, true);
-  accessories(P, o, h, hipY, shY, headY, hr, lean);
+  accessories(P, o, h, hipY, shY);
   return g;
 }
 
 function arm(pen, h, shY, x, o, front) {
-  const k = { amp: 0.4, step: 3.5 };
-  const w = 0.022 * h, len = 0.3 * h;
-  pen.shape([[x - w, shY + 0.02 * h], [x - w * 0.8, shY + len], [x + w * 0.8, shY + len], [x + w, shY + 0.02 * h]], { ...k, closed: true, fill: o.sleeve ?? o.top ?? WHITE });
-  pen.shape(ellipsePts(x, shY + len + 0.015 * h, 0.02 * h, 0.02 * h, 10), { ...k, closed: true, fill: WHITE });
+  const k = { amp: 0.45, step: 4 };
+  const w0 = 0.042 * h, w1 = 0.026 * h, len = 0.31 * h;
+  pen.shape([[x - w0 * 0.5, shY + 0.01 * h], [x - w1 * 0.5, shY + len], [x + w1 * 0.5, shY + len], [x + w0 * 0.5, shY + 0.01 * h]], { ...k, closed: true, fill: o.sleeve ?? o.top ?? WHITE });
+  pen.shape(ellipsePts(x + 0.004 * h, shY + len + 0.014 * h, 0.014 * h, 0.018 * h, 10), { ...k, closed: true, fill: WHITE });
   if (front && o.holds === 'flag') {
     pen.line(x, shY + len, x + 0.02 * h, shY - 0.18 * h, k);
-    pen.shape([[x + 0.02 * h, shY - 0.18 * h], [x + 0.14 * h, shY - 0.14 * h], [x + 0.02 * h, shY - 0.1 * h]], { ...k, closed: true, fill: '#f2a44a', cls: 'ink accent' });
+    pen.shape([[x + 0.02 * h, shY - 0.18 * h], [x + 0.14 * h, shY - 0.14 * h], [x + 0.02 * h, shY - 0.1 * h]], { ...k, closed: true, fill: DARK });
   }
   if (front && o.holds === 'cane') pen.line(x + 0.01 * h, shY + len, x + 0.07 * h, 0, k);
-  if (front && o.holds === 'book') pen.shape([[x - 0.02 * h, shY + len - 0.05 * h], [x + 0.07 * h, shY + len - 0.07 * h], [x + 0.08 * h, shY + len + 0.04 * h], [x - 0.01 * h, shY + len + 0.05 * h]], { ...k, closed: true, fill: LIGHT });
+  if (front && o.holds === 'book') pen.shape([[x - 0.02 * h, shY + len - 0.05 * h], [x + 0.07 * h, shY + len - 0.07 * h], [x + 0.08 * h, shY + len + 0.04 * h], [x - 0.01 * h, shY + len + 0.05 * h]], { ...k, closed: true, fill: DARK });
   if (front && o.holds === 'phone') pen.shape([[x + 0.0 * h, shY + len - 0.04 * h], [x + 0.035 * h, shY + len - 0.045 * h], [x + 0.04 * h, shY + len + 0.02 * h], [x + 0.005 * h, shY + len + 0.025 * h]], { ...k, closed: true, fill: DARK });
 }
 
 function hair(pen, kind, h, y, r, lean, layer) {
   const k = { amp: 0.4, step: 3 };
-  const cx = lean + 0.005 * h;
+  const cx = lean + 0.012 * h;
   const cap = (col, extra = 0) => pen.shape([
     [cx + r * 0.95, y - r * 0.15], [cx + r * 0.6, y - r * 1.05 - extra], [cx - r * 0.2, y - r * 1.2 - extra],
     [cx - r * 1.05, y - r * 0.5], [cx - r * 1.0, y + r * 0.45], [cx - r * 0.35, y + r * 0.2],
@@ -141,46 +151,14 @@ function hair(pen, kind, h, y, r, lean, layer) {
     case 'hijab':
       if (layer === 'back') {
         pen.shape([[cx + r * 0.95, y - r * 0.4], [cx + r * 0.55, y - r * 1.25], [cx - r * 0.5, y - r * 1.35], [cx - r * 1.35, y - r * 0.4],
-          [cx - r * 1.45, y + r * 1.6], [cx - r * 0.2, y + r * 2.6], [cx + r * 1.1, y + r * 2.1], [cx + r * 1.0, y + r * 0.9]], { ...k, closed: true, fill: LIGHT });
+          [cx - r * 1.45, y + r * 1.6], [cx - r * 0.2, y + r * 2.6], [cx + r * 1.1, y + r * 2.1], [cx + r * 1.0, y + r * 0.9]], { ...k, closed: true, fill: DARK });
         pen.shape(ellipsePts(cx + r * 0.25, y + r * 0.08, r * 0.72, r * 0.86, 18), { ...k, closed: true, fill: WHITE });
-        pen.shape([[cx - r * 0.9, y + r * 1.4], [cx + r * 0.2, y + r * 1.9]], { ...k, cls: 'ink thin' });
       }
       break;
     case 'short':
     default:
       if (layer === 'front') cap(DARK);
   }
-}
-
-function face(pen, kind, h, y, r, lean, o) {
-  const k = { amp: 0.25, step: 2 };
-  const fx = lean + 0.005 * h + (o.hair === 'hijab' ? r * 0.25 : 0);
-  const ex1 = fx + r * 0.55, ex2 = fx + r * 0.05, ey = y - r * 0.08;
-  const dot = (x, yy, rr = r * 0.09) => pen.shape(ellipsePts(x, yy, rr, rr, 8), { ...k, closed: true, fill: DARK, cls: 'ink thin' });
-  if (kind === 'laugh' || kind === 'happy') {
-    for (const ex of [ex1, ex2]) pen.shape([[ex - r * 0.13, ey + r * 0.05], [ex, ey - r * 0.1], [ex + r * 0.13, ey + r * 0.05]], { ...k, cls: 'ink thin' });
-  } else if (kind === 'sleepy') {
-    for (const ex of [ex1, ex2]) pen.line(ex - r * 0.12, ey, ex + r * 0.12, ey, { ...k, cls: 'ink thin' });
-  } else {
-    dot(ex1, ey); dot(ex2, ey);
-  }
-  const my = y + r * 0.42, mx = fx + r * 0.38;
-  switch (kind) {
-    case 'o': pen.shape(ellipsePts(mx, my, r * 0.1, r * 0.13, 8), { ...k, closed: true, cls: 'ink thin' }); break;
-    case 'flat': pen.line(mx - r * 0.15, my, mx + r * 0.15, my, { ...k, cls: 'ink thin' }); break;
-    case 'grin':
-    case 'laugh':
-      pen.shape([[mx - r * 0.25, my - r * 0.06], [mx + r * 0.25, my - r * 0.08], [mx + r * 0.12, my + r * 0.2], [mx - r * 0.12, my + r * 0.2]], { ...k, closed: true, fill: DARK, cls: 'ink thin' });
-      break;
-    default: pen.shape([[mx - r * 0.22, my - r * 0.06], [mx, my + r * 0.1], [mx + r * 0.22, my - r * 0.08]], { ...k, cls: 'ink thin' });
-  }
-  if (o.blush) pen.shape(ellipsePts(fx + r * 0.72, my - r * 0.2, r * 0.13, r * 0.08, 8), { ...k, closed: true, fill: '#f3c9b5', cls: 'blush' });
-  if (o.glasses) {
-    pen.shape(ellipsePts(ex1, ey, r * 0.2, r * 0.17, 10), { ...k, closed: true, cls: 'ink thin' });
-    pen.shape(ellipsePts(ex2, ey, r * 0.2, r * 0.17, 10), { ...k, closed: true, cls: 'ink thin' });
-    pen.line(ex2 + r * 0.2, ey, ex1 - r * 0.2, ey, { ...k, cls: 'ink thin' });
-  }
-  if (o.headphones) pen.shape([[fx - r * 0.4, y + r * 0.2], [fx - r * 0.7, y - r * 0.9], [fx + r * 0.2, y - r * 1.35], [fx + r * 0.5, y - r * 0.6]], { ...k });
 }
 
 function accessories(P, o, h, hipY, shY) {
@@ -235,49 +213,50 @@ const CAST = {
   youngCouple: {
     speed: 1, react: 'heart',
     members: [
-      { dx: 0, dy: 0, o: { hair: 'long', dress: 'short', legs: 'bare', bag: 'handbag', face: 'happy', blush: true, armB: 'hold' } },
-      { dx: -30, dy: 4, o: { hair: 'short', top: WHITE, pants: LIGHT, face: 'smile', h: 1.06, armF: 'hold' } },
+      { dx: 0, dy: 0, o: { hair: 'long', dress: 'short', top: DARK, legs: 'bare', bag: 'handbag', armB: 'hold' } },
+      { dx: -30, dy: 4, o: { hair: 'short', stripes: true, pants: DARK, h: 1.06, armF: 'hold' } },
     ],
-    hold: [[-3, -52], [-24, -54]],
+    hold: [[-4, -58], [-25, -61]],
   },
   olderCouple: {
     speed: 0.6, react: 'note',
     members: [
-      { dx: 0, dy: 0, o: { hair: 'bald', glasses: true, cardigan: true, pants: GREY, holds: 'cane', face: 'smile', h: 0.98, lean: 2, armF: 'still' } },
-      { dx: -30, dy: 4, o: { hair: 'bun-grey', glasses: true, dress: 'long', bag: 'handbag', face: 'happy', h: 0.92, blush: true } },
+      { dx: 0, dy: 0, o: { hair: 'bald', glasses: true, cardigan: true, top: LIGHT, pants: DARK, holds: 'cane', h: 0.98, lean: 2, armF: 'still' } },
+      { dx: -30, dy: 4, o: { hair: 'bun-grey', glasses: true, dress: 'long', stripes: true, bag: 'handbag', h: 0.92 } },
     ],
   },
   hijabiGirl: {
     speed: 0.9, react: 'star',
-    members: [{ dx: 0, dy: 0, o: { hair: 'hijab', dress: 'long', stripes: true, bag: 'tote', face: 'smile', blush: true, h: 0.95, holds: 'book' } }],
+    members: [{ dx: 0, dy: 0, o: { hair: 'hijab', dress: 'long', top: WHITE, stripes: true, bag: 'tote', h: 0.95, holds: 'book' } }],
   },
   guy: {
     speed: 1.05, react: 'bang',
-    members: [{ dx: 0, dy: 0, o: { hair: 'cap', backpack: true, pants: GREY, headphones: false, face: 'o', h: 1.04 } }],
+    members: [{ dx: 0, dy: 0, o: { hair: 'cap', backpack: true, pants: DARK, h: 1.04 } }],
   },
   threeFriends: {
     speed: 1, react: 'bang',
     members: [
-      { dx: 0, dy: 0, o: { hair: 'afro', top: LIGHT, face: 'laugh', h: 1.0 } },
-      { dx: -30, dy: 5, o: { hair: 'ponytail', dress: 'short', legs: 'bare', stripes: true, face: 'grin', h: 0.95, holds: 'phone' } },
-      { dx: -58, dy: -2, o: { hair: 'short', pants: DARK, face: 'laugh', h: 1.03, glasses: true } },
+      { dx: 0, dy: 0, o: { hair: 'afro', top: DARK, pants: WHITE, h: 1.0 } },
+      { dx: -30, dy: 5, o: { hair: 'ponytail', skirt: DARK, legs: 'bare', stripes: true, h: 0.95, holds: 'phone' } },
+      { dx: -58, dy: -2, o: { hair: 'short', pants: DARK, h: 1.03, glasses: true, bag: 'tote' } },
     ],
   },
   ladyAndDog: {
     speed: 0.55, react: 'heart', dog: true,
-    members: [{ dx: 0, dy: 0, o: { hair: 'bun-grey', dress: 'long', cardigan: true, glasses: true, face: 'smile', h: 0.9, blush: true, armF: 'leash' } }],
+    members: [{ dx: 0, dy: 0, o: { hair: 'bun-grey', dress: 'long', top: DARK, cardigan: true, glasses: true, h: 0.9, armF: 'leash' } }],
   },
   kindergarten: {
     speed: 0.7, react: 'star', weight: 2,
     members: [
-      { dx: 0, dy: 0, o: { hair: 'bun', glasses: true, dress: 'long', cardigan: true, holds: 'flag', face: 'grin', h: 1.0 } },
+      { dx: 0, dy: 0, o: { hair: 'bun', glasses: true, skirt: DARK, top: WHITE, stripes: true, holds: 'flag', h: 1.0 } },
       ...[
-        ['pigtails', 'happy', true], ['bowl', 'grin'], ['cap', 'o'], ['short', 'laugh'],
-        ['ponytail', 'smile', true], ['bowl', 'happy'], ['pigtails', 'o', true], ['short', 'grin'],
-      ].map(([hairStyle, faceKind, dress], i) => ({
+        ['pigtails', true], ['bowl'], ['cap'], ['short'],
+        ['ponytail', true], ['bowl'], ['pigtails', true], ['short'],
+      ].map(([hairStyle, dress], i) => ({
         dx: -26 - Math.floor(i / 2) * 20 - (i % 2) * 6,
         dy: (i % 2 ? 6 : -1),
-        o: { hair: hairStyle, face: faceKind, h: 0.56, backpack: true, dress: dress ? 'short' : false, legs: dress ? 'bare' : undefined, top: i % 3 ? WHITE : LIGHT, blush: i % 2 === 0, armF: i === 1 ? 'point' : undefined },
+        o: { hair: hairStyle, h: 0.56, backpack: true, dress: dress ? 'short' : false, legs: dress ? 'bare' : undefined,
+          top: WHITE, stripes: i % 3 === 1, pants: i % 4 === 1 ? DARK : WHITE, armF: i === 1 ? 'point' : undefined },
       })),
     ],
   },

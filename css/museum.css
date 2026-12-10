@@ -145,10 +145,10 @@ html:not(.js) .sketch-box { border: var(--ink-w) solid var(--ink); }
 /* item 6 — the hanging sign */
 .wayfinding {
   position: absolute;
-  left: 74.6%;
-  top: 29.4%;
-  width: 9.8%;
-  height: 11.8%;
+  left: 74.4%;
+  top: 29.9%;
+  width: 9.4%;
+  height: 10.2%;
   z-index: 3;
   display: flex;
   flex-direction: column;
@@ -157,7 +157,6 @@ html:not(.js) .sketch-box { border: var(--ink-w) solid var(--ink); }
   font-size: clamp(11px, 1.45cqw, 22px);
   line-height: 1.15;
 }
-@media (min-width: 761px) { .wayfinding.sketch-box { border: 0; border-image: none; } }
 .wayfinding a { transition: color 0.2s, transform 0.2s; display: inline-block; }
 .wayfinding a:hover { transform: translateX(3px); }
 
@@ -232,14 +231,14 @@ html:not(.js) .sketch-box { border: var(--ink-w) solid var(--ink); }
   font-size: clamp(12px, 1.45cqw, 21px);
 }
 .label-card {
-  width: 8.4em;
-  min-height: 5.4em;
-  padding: 0.35em 0.6em;
+  width: 8.6em;
+  min-height: 5.75em;
+  padding: 0.45em 0.75em;
+  background: url("../assets/img/label-card.png") center / 100% 100% no-repeat;
   text-align: center;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  background: var(--paper-2);
 }
 .label-title { margin: 0; font-size: 1.12em; line-height: 1.15; transition: opacity 0.25s; }
 .label-species { margin: 0.25em 0 0; font-family: var(--italic); font-size: 0.66em; color: var(--ink-soft); line-height: 1.25; }
@@ -279,7 +278,7 @@ html:not(.js) .sketch-box { border: var(--ink-w) solid var(--ink); }
   transition: opacity 0.4s;
 }
 .specimen-stage:hover .hint { opacity: 0; }
-.table { width: 86%; height: auto; display: block; margin-top: -1%; overflow: visible; }
+.table { width: 86%; height: auto; display: block; margin-top: -1%; user-select: none; }
 
 /* ==========================================================================
    Plaques (section titles)
@@ -310,16 +309,17 @@ html:not(.js) .sketch-box { border: var(--ink-w) solid var(--ink); }
 .frame-box {
   position: relative;
   width: 100%;
-  aspect-ratio: 1000 / 620;
+  aspect-ratio: 929 / 613;
 }
-.frame-art { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
-.frame-art svg { width: 100%; height: 100%; display: block; overflow: visible; }
+/* the illustrated frame (assets/img/frame.png); its opening is
+   x 61–868, y 73–538 of 929 × 613 */
+.frame-art { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; pointer-events: none; user-select: none; }
 .frame-window {
   position: absolute;
-  left: 7%;
-  top: 11.3%;
-  width: 86%;
-  height: 77.4%;
+  left: 6.3%;
+  top: 11.5%;
+  width: 87.4%;
+  height: 76.6%;
   overflow: hidden;
   background: #e9e7e0;
   clip-path: inset(0);
@@ -362,8 +362,8 @@ html:not(.js) .sketch-box { border: var(--ink-w) solid var(--ink); }
 .media-pane iframe { border: 0; inset: 0; height: 100%; }
 
 .museum-label {
-  background: var(--paper-2);
-  padding: 0.9rem 1.05rem 0.8rem;
+  background: url("../assets/img/museum-label.png") center / 100% 100% no-repeat;
+  padding: 1.5rem 1.45rem 1.35rem;
 }
 .museum-label h3 {
   margin: 0 0 0.6rem;
@@ -427,7 +427,7 @@ html:not(.js) .sketch-box { border: var(--ink-w) solid var(--ink); }
     gap: 0;
   }
   .js .exhibit-media { grid-column: 1; display: flex; justify-content: center; }
-  .js .frame-box { width: min(100%, calc((100vh - 18vh) * 1000 / 620)); }
+  .js .frame-box { width: min(100%, calc((100vh - 18vh) * 929 / 613)); }
   .js .exhibit:not(:first-of-type) .frame-art { display: none; }
   .js .exhibit .frame-window { background: transparent; }
   .js .exhibit:first-of-type .frame-window { background: #e9e7e0; }
@@ -504,18 +504,24 @@ html:not(.js) .sketch-box { border: var(--ink-w) solid var(--ink); }
   transition: transform 0.28s cubic-bezier(.3, 1.4, .5, 1);
   color: var(--ink);
 }
-.spine-art { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.spine-art { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; user-select: none; }
+.book + .book { margin-left: -2px; }
 .spine-title {
   position: relative;
   writing-mode: vertical-rl;
   font-family: var(--display);
   font-weight: 700;
-  font-size: calc(13px * max(var(--k), 0.85));
-  line-height: 1.15;
-  letter-spacing: 0.02em;
-  max-height: 78%;
+  font-size: calc(12.5px * max(var(--k), 0.85));
+  line-height: 1.12;
+  letter-spacing: 0.01em;
+  max-height: 64%;
+  max-width: 78%;
   text-align: center;
-  padding: 0.5em 0.2em;
+  padding: 0.6em 0.35em;
+  background: var(--paper-2);
+  border: var(--ink-w) solid var(--ink);
+  border-radius: 3px 5px 3px 4px / 4px 3px 5px 3px;
+  box-shadow: 1.5px 1.5px 0 rgba(0, 0, 0, 0.18);
 }
 .book::after {
   content: "";
@@ -604,19 +610,20 @@ a.spine:hover .spine-title { text-decoration: underline; text-decoration-thickne
   display: grid;
   grid-template-columns: minmax(0, 1.6fr) minmax(0, 0.6fr);
   column-gap: 4vw;
-  padding: 2rem 5vw 1.2rem calc(5vw + clamp(150px, 16vw, 250px));
+  padding: 2rem 5vw 1.2rem calc(3vw + clamp(220px, 23vw, 330px));
   font-size: 0.86rem;
 }
 .portrait {
   position: absolute;
-  left: 1.5vw;
+  left: 1vw;
   bottom: 0;
-  height: clamp(220px, 22vw, 320px);
+  height: clamp(200px, 21vw, 300px);
   width: auto;
   z-index: 2;
-  filter: grayscale(1) contrast(1.05);
-  mix-blend-mode: multiply;
+  filter: grayscale(1) contrast(1.08) brightness(1.02);
+  transition: filter 0.45s ease;
 }
+.portrait:hover { filter: none; }
 .site-footer h2 { margin: 0 0 0.7rem; font-family: var(--serif); font-weight: 400; font-size: 1.35rem; }
 .about p { margin: 0 0 0.6rem; max-width: 60ch; }
 .contact ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
@@ -629,6 +636,14 @@ a.spine:hover .spine-title { text-decoration: underline; text-decoration-thickne
    ========================================================================== */
 
 #visitors { pointer-events: none; }
+/* visitors use a heavier brush line that scales with depth, like quick
+   sketchbook figures drawn with a felt-tip */
+#visitors .ink { vector-effect: none; stroke-width: 2.4px; }
+#visitors .ink.thin { stroke-width: 1.6px; }
+#visitors .ink.stripe { stroke-width: 3.6px; stroke-linecap: butt; }
+#visitors .react .ink { stroke-width: 1.8px; }
+#visitors .kid .ink { stroke-width: 1.7px; }
+#visitors .kid .ink.stripe { stroke-width: 2.4px; }
 .visitor-group { will-change: transform; }
 .visitor-group .leg,
 .visitor-group .arm,
@@ -686,11 +701,15 @@ a.spine:hover .spine-title { text-decoration: underline; text-decoration-thickne
     width: auto;
     height: auto;
     flex-direction: row;
-    gap: 1.4rem;
-    font-size: 1.05rem;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.2rem;
+    font-size: 1.02rem;
     margin: 0.9rem 0 0.4rem;
-    padding: 0.35rem 1rem;
-    background: var(--paper-2);
+    width: min(88vw, 330px);
+    aspect-ratio: 288 / 138;
+    padding: 4% 6% 10% 47%;
+    background: url("../assets/img/sign-board.png") center / 100% 100% no-repeat;
   }
 
   .specimen {
@@ -715,10 +734,11 @@ a.spine:hover .spine-title { text-decoration: underline; text-decoration-thickne
     margin-top: 1rem;
   }
   .hall-scroll::-webkit-scrollbar { display: none; }
-  .hall { width: 760px; height: auto; }
+  /* the ceiling (where the sign hangs on desktop) is empty here: crop it */
+  .hall { width: 760px; height: auto; display: block; margin-top: -205px; }
   .hall .sign { display: none; }
   .boil { filter: none; }
-  .bubble { font-size: 13px; left: 300px; top: 216px; }
+  .bubble { font-size: 13px; left: 300px; top: 14px; }
   .pan-hint {
     display: block;
     position: sticky;
@@ -770,7 +790,7 @@ a.spine:hover .spine-title { text-decoration: underline; text-decoration-thickne
     row-gap: 1.2rem;
     margin-top: 0;
   }
-  .portrait { position: relative; left: auto; display: block; height: 210px; margin: -170px auto 0; }
+  .portrait { position: relative; left: auto; display: block; height: 200px; margin: -150px auto 0; }
 }
 
 /* Reduced motion: keep everything usable, drop the movement */

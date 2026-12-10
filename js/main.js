@@ -1,7 +1,7 @@
 /**
  * main.js — wires up the museum.
  */
-import { makePen, pathD, ellipsePts, motion, startBoil } from './sketch.js';
+import { makePen, pathD, motion, startBoil } from './sketch.js';
 import { drawHall } from './hall.js';
 import { startVisitors } from './visitors.js';
 import { initExhibits } from './exhibits.js';
@@ -49,21 +49,8 @@ map.addEventListener('blur', () => showBubble(false));
 map.addEventListener('click', () => showBubble(!bubble.classList.contains('is-visible')));
 map.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showBubble(!bubble.classList.contains('is-visible')); } });
 
-// the display table and the specimen rod
-(function drawTable() {
-  const table = document.querySelector('.specimen .table');
-  const pen = makePen(table, { seed: 81, amp: 0.7, step: 6 });
-  // fluted pedestal, waisted in the middle
-  const flutes = 9;
-  for (let i = 0; i <= flutes; i++) {
-    const t = i / flutes - 0.5;
-    pen.shape([[110 + t * 64, 24], [110 + t * 26, 70], [110 + t * 88, 120]], { amp: 0.5, step: 5 });
-  }
-  pen.shape(ellipsePts(110, 121, 46, 6, 30), { closed: true, fill: '#fbfaf6' });
-  pen.shape(ellipsePts(110, 119, 44, 5, 30), { cls: 'ink faint' });
-  // table top with thickness
-  pen.shape([[10, 14], [10, 20], ...ellipsePts(110, 20, 100, 11, 30, Math.PI, 0).reverse(), [210, 14]], { fill: '#f4f3ef' });
-  pen.shape(ellipsePts(110, 14, 100, 11, 44), { closed: true, fill: '#fbfaf6' });
+// the specimen rod between the mount and the table (the table is an illustration)
+(function drawRod() {
   const rod = document.querySelector('.specimen .rod');
   const rp = makePen(rod, { seed: 82, amp: 0.25, step: 10 });
   rp.line(8.5, 0, 8.6, 100);

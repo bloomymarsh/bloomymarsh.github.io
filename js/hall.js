@@ -4,7 +4,7 @@
  * the hand-drawn world map (item 8), the doorway visitors use and the
  * hanging wayfinding sign (item 6).
  */
-import { svgEl, makePen, wall, rectPts, ellipsePts, gothicPts } from './sketch.js';
+import { svgEl, makePen, wall, gothicPts } from './sketch.js';
 import { drawFrame, drawArt } from './art.js';
 import { WORLD } from './data/world.js';
 
@@ -93,19 +93,13 @@ export function drawHall(svg) {
   }
 
   /* ---- item 6: hanging wayfinding sign ---- */
+  // the illustrated sign (assets/img/sign.png, 288 × 382): its board sits at
+  // (648, 189) in hall units; the pole is carried up to the ceiling.
   const sign = svgEl('g', { class: 'sign' }, art);
-  const sp = makePen(sign, { seed: 61, amp: 0.7, step: 6 });
-  sp.line(735, -4, 735, 186);
-  sp.line(750, -4, 750, 186);
-  sp.rect(648, 189, 198, 80, { fill: '#fbfaf6' });
-  sp.shape([[651, 272], [849, 272], [849, 192]], { cls: 'ink faint' });
-  // little floor plan with "you are here"
-  sp.rect(660, 199, 72, 60, { fill: '#fbfaf6' });
-  sp.shape([[660, 222], [690, 226], [702, 210], [732, 214]], { cls: 'ink faint' });
-  sp.shape([[680, 199], [684, 236], [672, 259]], { cls: 'ink faint' });
-  sp.shape([[700, 259], [708, 236], [732, 240]], { cls: 'ink faint' });
-  sp.shape(rectPts(706, 244, 12, 10), { closed: true, cls: 'ink faint' });
-  sp.shape(ellipsePts(690, 226, 3.4, 3.4, 10), { closed: true, cls: 'pin', fill: '#f08a24' });
+  const k = 207 / 288;
+  const sp = makePen(sign, { seed: 61, amp: 0.4, step: 6 });
+  sp.shape([[732.6, -6], [732.6, 12], [748.8, 12], [748.8, -6]], { fill: '#f1f1f1' });
+  svgEl('image', { href: 'assets/img/sign.png', x: 644.4, y: 8, width: 288 * k, height: 382 * k }, sign);
 }
 
 /* ------------------------------------------------------------------ */

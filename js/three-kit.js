@@ -12,20 +12,38 @@ import { motion } from './sketch.js';
 
 export { THREE };
 
-/** Patch a standard material so it renders grayscale ↔ orange via uHover. */
+/**
+ * Patch a standard material for the museum look: a dark, grainy "gothic
+ * print" monochrome (crushed blacks, engraved edges, speckled highlights
+ * that bring out the model's texture) that warms to an orange duotone via
+ * uHover.
+ */
 export function tint(material, uniforms) {
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uHover = uniforms.uHover;
-    shader.fragmentShader = 'uniform float uHover;\n' + shader.fragmentShader.replace(
+    shader.uniforms.uGrain = uniforms.uGrain;
+    shader.fragmentShader = 'uniform float uHover;\nuniform float uGrain;\n' + shader.fragmentShader.replace(
       '#include <dithering_fragment>',
       `#include <dithering_fragment>
       float lum = dot(gl_FragColor.rgb, vec3(0.299, 0.587, 0.114));
-      vec3 warm = mix(vec3(0.20, 0.08, 0.02), vec3(1.0, 0.80, 0.52), smoothstep(0.02, 0.95, lum));
-      warm = mix(warm, gl_FragColor.rgb * vec3(1.1, 0.8, 0.55), 0.25);
-      gl_FragColor.rgb = mix(vec3(lum), warm, uHover);`,
+      // texture/relief detail: local luminance change, drawn like engraving
+      float edge = clamp(fwidth(lum) * 1.6, 0.0, 0.4);
+      float g = pow(clamp(lum, 0.0, 1.0), 1.9);
+      g = smoothstep(0.02, 0.92, g) * 0.8;
+      g = clamp(g + edge * 0.55, 0.0, 1.0);
+      // screen-space grain, a little chunky, like a coarse halftone print
+      vec2 cell = floor(gl_FragCoord.xy / uGrain);
+      float n1 = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
+      float n2 = fract(sin(dot(cell + 17.0, vec2(39.3468, 11.135))) * 24634.6345);
+      g = clamp(g + (n1 + n2 - 1.0) * 0.17 * (0.3 + g), 0.0, 1.0);
+      g = mix(g, step(n1, g), 0.24);
+      g *= 0.88;
+      vec3 ink = vec3(g) * vec3(1.0, 0.985, 0.96);
+      vec3 warm = mix(vec3(0.09, 0.03, 0.0), vec3(1.0, 0.6, 0.18), smoothstep(0.0, 0.85, g));
+      gl_FragColor.rgb = mix(ink, warm, uHover);`,
     );
   };
-  material.customProgramCacheKey = () => 'museum-tint';
+  material.customProgramCacheKey = () => 'museum-gothic';
   material.needsUpdate = true;
   return material;
 }
@@ -39,17 +57,18 @@ export function createViewer(canvas, { cameraPos = [0, 0.6, 2.6], target = [0, 0
   camera.position.set(...cameraPos);
   camera.lookAt(...target);
 
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x8f8a80, 1.9));
-  const key = new THREE.DirectionalLight(0xffffff, 2.2);
-  key.position.set(2, 3, 2.5);
+  // low fill, a strong key from above: deep shadows, lit top surfaces
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x1c1a18, 0.85));
+  const key = new THREE.DirectionalLight(0xffffff, 3.1);
+  key.position.set(1.2, 3.6, 2.2);
   scene.add(key);
-  const rim = new THREE.DirectionalLight(0xffffff, 0.9);
-  rim.position.set(-2.5, 1.5, -2);
+  const rim = new THREE.DirectionalLight(0xffffff, 1.5);
+  rim.position.set(-2.5, 2, -2);
   scene.add(rim);
 
   const turntable = new THREE.Group();
   scene.add(turntable);
-  const uniforms = { uHover: { value: 0 } };
+  const uniforms = { uHover: { value: 0 }, uGrain: { value: 1.3 * renderer.getPixelRatio() } };
 
   const state = { yaw: 0, vel: 0, hover: 0, hoverTarget: 0, lastInput: -1e9, dragging: false, visible: false, running: false };
   const tickers = new Set();
