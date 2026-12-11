@@ -6,6 +6,7 @@ import { drawHall } from './hall.js';
 import { startVisitors } from './visitors.js';
 import { initExhibits } from './exhibits.js';
 import { initLibrary } from './library.js';
+import { hydrateTraces } from './traced.js';
 
 document.documentElement.classList.add('js');
 
@@ -89,5 +90,6 @@ initLibrary(document.getElementById('papers'));
 const vase = document.querySelector('.vase');
 if (webgl) whenNear(vase, () => import('./vase.js').then((m) => m.initVase(vase)).catch((err) => console.warn('3D vase unavailable', err)));
 
+hydrateTraces();
 startBoil();
 

@@ -83,6 +83,11 @@ html:not(.js) .sketch-box { border: var(--ink-w) solid var(--ink); }
 .blush { stroke: none; opacity: 0.8; }
 .boil { filter: url(#boil); }
 
+/* traced artwork (js/traced.js): lines only, drawn with the same pen */
+svg[data-trace] { overflow: visible; }
+.label-art { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
+.board-art { display: none; }
+
 .arrow {
   font-size: 1.15em;
   line-height: 1;
@@ -235,7 +240,8 @@ html:not(.js) .sketch-box { border: var(--ink-w) solid var(--ink); }
   width: 8.6em;
   min-height: 5.75em;
   padding: 0.45em 0.75em;
-  background: url("../assets/img/label-card.png") center / 100% 100% no-repeat;
+  position: relative;
+  isolation: isolate;
   text-align: center;
   display: flex;
   flex-direction: column;
@@ -276,16 +282,15 @@ html:not(.js) .sketch-box { border: var(--ink-w) solid var(--ink); }
   overflow: visible;
 }
 
-.table { width: 86%; height: auto; display: block; margin-top: -1%; user-select: none; }
+.table { width: 86%; height: auto; aspect-ratio: 259 / 172; display: block; margin-top: -1%; user-select: none; }
 
 /* ==========================================================================
    Plaques (section titles)
    ========================================================================== */
 
 .plaque { text-align: center; margin: 0 auto 2rem; padding: 0 1rem; }
-.plaque-kicker { margin: 0; font-family: var(--italic); font-style: italic; color: var(--ink-soft); font-size: 1rem; }
 .plaque h2 { margin: 0.1rem 0 0; font-family: var(--display); font-weight: 700; font-size: clamp(1.8rem, 3.2vw, 2.6rem); line-height: 1.1; }
-.papers .plaque { margin-bottom: clamp(9rem, 22vh, 13rem); }
+.papers .plaque { margin-bottom: 2rem; }
 .plaque-note { margin: 0.4rem 0 0; font-family: var(--italic); font-style: italic; color: var(--ink-soft); }
 
 /* ==========================================================================
@@ -309,7 +314,7 @@ html:not(.js) .sketch-box { border: var(--ink-w) solid var(--ink); }
   width: 100%;
   aspect-ratio: 929 / 613;
 }
-/* the illustrated frame (assets/img/frame.png); its opening is
+/* the illustrated frame (traced from tools/art/frame.png); its opening is
    x 61–868, y 73–538 of 929 × 613 */
 .frame-art { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; pointer-events: none; user-select: none; }
 .frame-window {
@@ -359,7 +364,8 @@ html:not(.js) .sketch-box { border: var(--ink-w) solid var(--ink); }
 .media-pane iframe { border: 0; inset: 0; height: 100%; }
 
 .museum-label {
-  background: url("../assets/img/museum-label.png") center / 100% 100% no-repeat;
+  position: relative;
+  isolation: isolate;
   padding: 1.5rem 1.45rem 1.35rem;
 }
 .museum-label h3 {
@@ -459,19 +465,20 @@ html:not(.js) .sketch-box { border: var(--ink-w) solid var(--ink); }
 .papers { padding: clamp(4rem, 10vh, 8rem) 0 0; position: relative; }
 
 .library {
-  --k: 1;
+  --k: 1.22;
+  --vase-w: clamp(230px, 24vw, 360px);
   position: relative;
   z-index: 1;
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  gap: clamp(8px, 2vw, 32px);
-  max-width: 1500px;
+  max-width: 1600px;
   margin: 0 auto;
-  padding: 0 3vw 0 clamp(150px, 16vw, 260px);
+  padding: 0 3vw;
 }
-@media (max-width: 1280px) { .library { --k: 0.82; } }
-@media (max-width: 1060px) { .library { --k: 0.7; } }
+@media (max-width: 1500px) { .library { --k: 1.08; } }
+@media (max-width: 1280px) { .library { --k: 0.94; } }
+@media (max-width: 1060px) { .library { --k: 0.8; } }
 
 .shelf {
   list-style: none;
@@ -487,6 +494,7 @@ html:not(.js) .sketch-box { border: var(--ink-w) solid var(--ink); }
   width: calc(var(--w) * 1px * var(--k));
   height: calc(var(--h) * 1px * var(--k));
   flex: none;
+  transform-origin: 100% 100%; /* books tip over their bottom-right edge */
 }
 .spine {
   position: absolute;
@@ -494,7 +502,7 @@ html:not(.js) .sketch-box { border: var(--ink-w) solid var(--ink); }
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.28s cubic-bezier(.3, 1.4, .5, 1);
+  transform-origin: 50% 100%;
   color: var(--ink);
 }
 .spine-art { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; user-select: none; }
@@ -522,24 +530,8 @@ html:not(.js) .sketch-box { border: var(--ink-w) solid var(--ink); }
   overflow: hidden;
   overflow-wrap: anywhere;
 }
-.book::after {
-  content: "";
-  position: absolute;
-  left: 8%;
-  right: 8%;
-  bottom: -3px;
-  height: 6px;
-  border-radius: 50%;
-  background: rgba(0, 0, 0, 0.18);
-  opacity: 0;
-  transition: opacity 0.28s;
-}
-.book:hover .spine,
-.book:focus-within .spine { transform: translateY(-14px); }
-.book:hover::after,
-.book:focus-within::after { opacity: 1; }
+
 a.spine:hover, button.spine:hover { color: var(--ink); }
-a.spine:hover .spine-title, button.spine:hover .spine-title { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 
 .bookmark {
   position: absolute;
@@ -556,7 +548,6 @@ a.spine:hover .spine-title, button.spine:hover .spine-title { text-decoration: u
   transition: transform 0.28s cubic-bezier(.3, 1.4, .5, 1);
 }
 .bookmark:hover { color: #fff; transform: translateY(-4px); }
-.book:hover .bookmark, .book:focus-within .bookmark { transform: translateY(-14px); }
 
 .book-card {
   position: absolute;
@@ -572,6 +563,7 @@ a.spine:hover .spine-title, button.spine:hover .spine-title { text-decoration: u
   transition: opacity 0.25s, transform 0.25s, visibility 0s 0.25s;
   pointer-events: none;
   text-align: left;
+  rotate: calc(var(--lean, 0rad) * -1); /* stays level while its book leans */
 }
 .book:nth-child(-n+3) .book-card { left: 0; transform: translate(0, 8px); }
 .book:nth-last-child(-n+3) .book-card { left: auto; right: 0; transform: translate(0, 8px); }
@@ -590,14 +582,22 @@ a.spine:hover .spine-title, button.spine:hover .spine-title { text-decoration: u
 .card-meta { margin: 0.45rem 0 0; font-size: 0.68rem; color: var(--ink-soft); }
 
 .vase {
-  margin: 0;
   flex: none;
-  width: clamp(170px, 19vw, 290px);
+  width: var(--vase-w);
   aspect-ratio: 0.6;
   position: relative;
+  z-index: 2;
+  /* the bulb sits ~25% in from the canvas edge and its foot ~6% above the
+     canvas bottom: pull it in so it stands on the shelf, against the books */
+  margin: 0 0 calc(var(--vase-w) * -0.1) calc(var(--vase-w) * -0.25);
 }
 .vase canvas { width: 100%; height: 100%; display: block; cursor: grab; touch-action: pan-y; }
 .vase canvas.grabbing { cursor: grabbing; }
+@media (min-width: 900px) {
+  .vase { touch-action: none; }
+  .vase canvas { touch-action: none; }
+  .vase.is-dragging canvas { cursor: grabbing; }
+}
 
 /* ==========================================================================
    Footer
@@ -671,7 +671,8 @@ a.spine:hover .spine-title, button.spine:hover .spine-title { text-decoration: u
   .byline { margin-top: 0.4rem; font-size: 0.95rem; }
 
   .wayfinding {
-    position: static;
+    left: auto;
+    top: auto;
     width: auto;
     height: auto;
     flex-direction: row;
@@ -683,7 +684,10 @@ a.spine:hover .spine-title, button.spine:hover .spine-title { text-decoration: u
     width: min(88vw, 330px);
     aspect-ratio: 288 / 138;
     padding: 4% 6% 10% 47%;
-    background: url("../assets/img/sign-board.png") center / 100% 100% no-repeat;
+    position: relative;
+    isolation: isolate;
+  }
+  svg.board-art { display: block; position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; overflow: hidden;
   }
 
   .specimen {
@@ -755,7 +759,7 @@ a.spine:hover .spine-title, button.spine:hover .spine-title { text-decoration: u
     box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
   }
   .book:nth-child(n):is(:hover, :focus-within, .is-open) .book-card { transform: translate(-50%, 0); }
-  .vase { width: min(62vw, 240px); }
+  .vase { --vase-w: min(62vw, 240px); margin: 1rem auto 0; }
 
   .site-footer {
     grid-template-columns: 1fr;

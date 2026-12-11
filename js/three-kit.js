@@ -101,7 +101,7 @@ float spots(vec3 p) {
   return material;
 }
 
-export function createViewer(canvas, { cameraPos = [0, 0.6, 2.6], target = [0, 0.4, 0], fov = 30, autoSpin = 0.18, hoverEl = canvas, spotScale = 60 } = {}) {
+export function createViewer(canvas, { cameraPos = [0, 0.6, 2.6], target = [0, 0.4, 0], fov = 30, autoSpin = 0.18, hoverEl = canvas, spotScale = 60, canRotate = () => true } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setClearColor(0x000000, 0);
@@ -129,6 +129,7 @@ export function createViewer(canvas, { cameraPos = [0, 0.6, 2.6], target = [0, 0
   /* ---- input: horizontal drag only ---- */
   let lastX = 0, lastT = 0, touchTimer = 0;
   canvas.addEventListener('pointerdown', (e) => {
+    if (!canRotate()) return; // the page handles this drag (the vase slides)
     state.dragging = true;
     lastX = e.clientX; lastT = performance.now();
     state.vel = 0;
@@ -163,6 +164,7 @@ export function createViewer(canvas, { cameraPos = [0, 0.6, 2.6], target = [0, 0
   hoverEl.addEventListener('focusin', () => { state.hoverTarget = 1; wake(); });
   hoverEl.addEventListener('focusout', () => { state.hoverTarget = 0; wake(); });
   canvas.addEventListener('keydown', (e) => {
+    if (!canRotate()) return;
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
       e.preventDefault();
       state.vel = (e.key === 'ArrowLeft' ? -1 : 1) * 3.2;
@@ -235,6 +237,7 @@ export function createViewer(canvas, { cameraPos = [0, 0.6, 2.6], target = [0, 0
     wake,
     addTicker(fn) { tickers.add(fn); wake(); return () => tickers.delete(fn); },
     setYaw(y) { state.yaw = y; state.vel = 0; wake(); },
+    spin(d) { state.yaw += d; state.lastInput = performance.now(); wake(); },
     disposeObject,
     dispose() {
       cancelAnimationFrame(raf);

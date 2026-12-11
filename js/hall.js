@@ -5,6 +5,7 @@
  * hanging wayfinding sign (item 6).
  */
 import { svgEl, makePen, wall, gothicPts } from './sketch.js';
+import { drawTrace } from './traced.js';
 import { drawFrame, drawArt } from './art.js';
 import { WORLD } from './data/world.js';
 
@@ -78,13 +79,15 @@ export function drawHall(svg) {
   }
 
   /* ---- item 6: hanging wayfinding sign ---- */
-  // the illustrated sign (assets/img/sign.png, 288 × 382): its board sits at
-  // (648, 189) in hall units; the pole is carried up to the ceiling.
+  // the illustrated sign, redrawn from its trace (tools/art/sign.png,
+  // 288 × 382): its board sits at (648, 189) in hall units; the pole is
+  // carried up to the ceiling.
   const sign = svgEl('g', { class: 'sign' }, art);
   const k = 207 / 288;
-  const sp = makePen(sign, { seed: 61, amp: 0.4, step: 6 });
-  sp.shape([[732.6, -6], [732.6, 12], [748.8, 12], [748.8, -6]], { fill: '#f1f1f1' });
-  svgEl('image', { href: 'assets/img/sign.png', x: 644.4, y: 8, width: 288 * k, height: 382 * k }, sign);
+  drawTrace(sign, 'sign', { seed: 61, map: (x, y) => [644.4 + x * k, 8 + y * k] });
+  const sp = makePen(sign, { seed: 62, amp: 0.4, step: 6 });
+  sp.line(732.6, -6, 732.6, 14);
+  sp.line(748.8, -6, 748.8, 14);
 }
 
 /* ------------------------------------------------------------------ */

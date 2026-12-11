@@ -1,5 +1,5 @@
 // Flat config with no plugins, so `eslint` works without a local install.
-const browser = Object.fromEntries(['window', 'document', 'navigator', 'performance', 'requestAnimationFrame', 'cancelAnimationFrame',
+const browser = Object.fromEntries(['window', 'document', 'navigator', 'performance', 'requestAnimationFrame', 'CustomEvent', 'cancelAnimationFrame',
   'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'IntersectionObserver', 'ResizeObserver', 'matchMedia',
   'getComputedStyle', 'requestIdleCallback', 'HTMLElement', 'Element', 'console', 'URL', 'innerWidth', 'innerHeight',
   'scrollTo', 'location', 'devicePixelRatio', 'addEventListener', 'removeEventListener', 'queueMicrotask'].map((g) => [g, 'readonly']));

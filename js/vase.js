@@ -10,7 +10,11 @@ const rand = (() => { let s = 7; return () => ((s = (s * 16807) % 2147483647) / 
 
 export function initVase(root) {
   const canvas = root.querySelector('canvas');
-  const viewer = createViewer(canvas, { cameraPos: [0, 1.3, 4.9], target: [0, 1.4, 0], fov: 36, autoSpin: 0.12, hoverEl: root, spotScale: 48 });
+  // on wide screens the vase slides along the shelf when dragged (library.js);
+  // it rolls a little as it goes. On phones a drag turns it.
+  const wide = window.matchMedia('(min-width: 900px)');
+  const viewer = createViewer(canvas, { cameraPos: [0, 1.3, 4.9], target: [0, 1.4, 0], fov: 36, autoSpin: 0.12, hoverEl: root, spotScale: 48, canRotate: () => !wide.matches });
+  root.addEventListener('vase-slide', (e) => viewer.spin(e.detail.dx * 0.012));
   const U = viewer.uniforms;
   const mat = (color, o = {}) => tint(new THREE.MeshStandardMaterial({ color, roughness: 0.75, metalness: 0, ...o }), U);
   const group = new THREE.Group();
