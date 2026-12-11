@@ -24,14 +24,36 @@ export function tint(material, uniforms) {
     shader.uniforms.uHover = uniforms.uHover;
     shader.uniforms.uExposure = uniforms.uExposure;
     shader.uniforms.uSpot = uniforms.uSpot;
-    shader.vertexShader = 'varying vec3 vSpotPos;\n' + shader.vertexShader.replace(
+    shader.uniforms.uGlitch = uniforms.uGlitch;
+    shader.uniforms.uTime = uniforms.uTime;
+    shader.vertexShader = `varying vec3 vSpotPos;
+uniform float uGlitch;
+uniform float uTime;
+float gHash(float n) { return fract(sin(n) * 43758.5453); }
+` + shader.vertexShader.replace(
       '#include <begin_vertex>',
       '#include <begin_vertex>\n      vSpotPos = position;',
+    ).replace(
+      '#include <project_vertex>',
+      `#include <project_vertex>
+      // digital glitch: the screen splits into horizontal slices that jump
+      // sideways, re-rolled many times a second
+      if (uGlitch > 0.001) {
+        float tick = floor(uTime * 22.0);
+        float ny = gl_Position.y / gl_Position.w;
+        float band = floor(ny * mix(6.0, 22.0, gHash(tick * 1.7)));
+        float h = gHash(band * 12.9898 + tick * 78.233);
+        float on = step(1.0 - uGlitch * 0.75, gHash(band * 3.1 + tick));
+        gl_Position.x += (h - 0.5) * 0.55 * uGlitch * on * gl_Position.w;
+      }`,
     );
     shader.fragmentShader = `uniform float uHover;
 uniform float uExposure;
 uniform float uSpot;
+uniform float uGlitch;
+uniform float uTime;
 varying vec3 vSpotPos;
+float gRow(float n) { return fract(sin(n) * 43758.5453); }
 float spotHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 vec3 spotHash3(vec3 p) { return vec3(spotHash(p), spotHash(p + 31.7), spotHash(p + 57.3)); }
 // round spots: one jittered dot per cell, of random size; 0 outside a dot
@@ -60,10 +82,21 @@ float spots(vec3 p) {
       g = clamp(g, 0.0, 1.0);
       vec3 ink = vec3(g) * vec3(1.0, 0.985, 0.96);
       vec3 warm = mix(vec3(0.09, 0.03, 0.0), vec3(1.0, 0.6, 0.18), smoothstep(0.0, 0.85, g));
-      gl_FragColor.rgb = mix(ink, warm, uHover);`,
+      gl_FragColor.rgb = mix(ink, warm, uHover);
+      if (uGlitch > 0.001) {
+        float tick = floor(uTime * 22.0);
+        float row = floor(gl_FragCoord.y / mix(3.0, 14.0, gRow(tick)));
+        float r = gRow(row * 1.31 + tick * 7.7);
+        // dropped scanlines, inverted strips, blocky noise and scanline shade
+        if (r < uGlitch * 0.22) discard;
+        if (r > 1.0 - uGlitch * 0.16) gl_FragColor.rgb = 1.0 - gl_FragColor.rgb;
+        float blk = gRow(floor(gl_FragCoord.x / 18.0) * 3.7 + row * 0.9 + tick);
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(step(0.5, blk)), step(1.0 - uGlitch * 0.08, blk));
+        gl_FragColor.rgb *= 1.0 - uGlitch * 0.35 * step(0.5, fract(gl_FragCoord.y * 0.5));
+      }`,
     );
   };
-  material.customProgramCacheKey = () => 'museum-gothic-spots';
+  material.customProgramCacheKey = () => 'museum-gothic-spots-glitch';
   material.needsUpdate = true;
   return material;
 }
@@ -88,7 +121,7 @@ export function createViewer(canvas, { cameraPos = [0, 0.6, 2.6], target = [0, 0
 
   const turntable = new THREE.Group();
   scene.add(turntable);
-  const uniforms = { uHover: { value: 0 }, uExposure: { value: 1 }, uSpot: { value: spotScale } };
+  const uniforms = { uHover: { value: 0 }, uExposure: { value: 1 }, uSpot: { value: spotScale }, uGlitch: { value: 0 }, uTime: { value: 0 } };
 
   const state = { yaw: 0, vel: 0, hover: 0, hoverTarget: 0, lastInput: -1e9, dragging: false, visible: false, running: false };
   const tickers = new Set();
@@ -169,6 +202,7 @@ export function createViewer(canvas, { cameraPos = [0, 0.6, 2.6], target = [0, 0
     const dh = state.hoverTarget - state.hover;
     if (Math.abs(dh) > 0.002) { state.hover += dh * Math.min(1, dt * 6); active = true; } else state.hover = state.hoverTarget;
     uniforms.uHover.value = state.hover;
+    uniforms.uTime.value = now / 1000;
     turntable.rotation.y = state.yaw;
     for (const t of tickers) t(dt, now);
     renderer.render(scene, camera);

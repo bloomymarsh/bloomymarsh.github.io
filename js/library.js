@@ -1,11 +1,27 @@
 /**
  * library.js — Section 3: fifteen hand-drawn books (item 16).
- * The spines are slices of the hand-drawn bookshelf illustration
- * (assets/img/books). Seven carry real project titles on a paper label;
- * eight are decorative.
+ * The spines are vector traces of the hand-drawn bookshelf illustration
+ * (assets/img/books/*.svg). Seven carry real project titles, printed into a
+ * cleared panel of the spine; eight are decorative.
  */
 
+/* largest size at which each title fits its panel */
+function fitTitles(section) {
+  section.querySelectorAll('.spine-title').forEach((t) => {
+    let fs = 15;
+    t.style.setProperty('--fs', fs + 'px');
+    while (fs > 7 && (t.scrollHeight > t.clientHeight + 1 || t.scrollWidth > t.clientWidth + 1)) {
+      fs -= 0.5;
+      t.style.setProperty('--fs', fs + 'px');
+    }
+  });
+}
+
 export function initLibrary(section) {
+  fitTitles(section);
+  document.fonts?.ready.then(() => fitTitles(section));
+  let rt = 0;
+  window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => fitTitles(section), 150); });
   // titled books without an external destination open their catalogue card
   section.querySelectorAll('button.spine').forEach((btn) => {
     const book = btn.closest('.book');

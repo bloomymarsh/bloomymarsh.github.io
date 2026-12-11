@@ -4,6 +4,7 @@
  * tools/process-models.mjs, mounted on a rod like a natural-history specimen.
  */
 import { createViewer, tint, THREE } from './three-kit.js';
+import { motion } from './sketch.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 export const ANIMALS = [
@@ -58,15 +59,28 @@ export function initSpecimen(root) {
     return cache.get(a.id);
   }
 
-  let fadeFrom = 0;
+  /* switching specimens: a short digital glitch — the old head tears into
+     jumping slices and drop-outs, the new one resolves out of the noise */
+  const G = viewer.uniforms.uGlitch;
+  let glitch = null; // { t, dur, from, to, done }
   viewer.addTicker((dt) => {
     mixer?.update(dt);
-    if (current && current.scale.x < 1) {
-      fadeFrom = Math.min(1, fadeFrom + dt * 3.2);
-      const e = 1 - (1 - fadeFrom) ** 3;
-      current.scale.setScalar(0.86 + 0.14 * e);
-      current.position.y = -0.06 * (1 - e);
+    if (!glitch) return;
+    glitch.t = Math.min(1, glitch.t + dt / glitch.dur);
+    const k = glitch.from + (glitch.to - glitch.from) * glitch.t;
+    // flicker: the level stutters instead of moving smoothly
+    G.value = Math.max(0, Math.min(1, k * (0.75 + 0.5 * Math.random())));
+    if (glitch.t >= 1) {
+      const done = glitch.done;
+      glitch = null;
+      G.value = 0;
+      done?.();
     }
+  });
+  const runGlitch = (from, to, dur) => new Promise((done) => {
+    if (motion.reduced) { done(); return; }
+    glitch = { t: 0, dur, from, to, done };
+    viewer.wake();
   });
 
   async function show(i, { initial = false } = {}) {
@@ -76,12 +90,13 @@ export function initSpecimen(root) {
     root.dataset.animal = a.id;
     title.textContent = a.label;
     species.textContent = a.species;
-    stage.classList.add('is-switching');
     stage.setAttribute('aria-busy', 'true');
-    const wait = initial ? Promise.resolve() : new Promise((r) => setTimeout(r, 220));
-    const [holder] = await Promise.all([load(a), wait]).catch((err) => {
+    if (!initial) stage.classList.add('is-glitching');
+    const out = initial || !current ? Promise.resolve() : runGlitch(0.35, 1, 0.24);
+    const [holder] = await Promise.all([load(a), out]).catch((err) => {
       console.warn('Specimen failed to load', err);
       status.textContent = 'This specimen could not be loaded.';
+      stage.classList.remove('is-glitching');
       return [null];
     });
     if (my !== token || !holder) return;
@@ -91,18 +106,19 @@ export function initSpecimen(root) {
     current = holder;
     viewer.uniforms.uExposure.value = a.exposure;
     viewer.uniforms.uSpot.value = holder.userData.spot;
-    current.scale.setScalar(0.86);
-    fadeFrom = 0;
     pivot.add(current);
     if (holder.userData.clip) {
       mixer = new THREE.AnimationMixer(holder.children[0]);
       mixer.clipAction(holder.userData.clip).play();
     }
     viewer.setYaw(a.yaw);
-    stage.classList.remove('is-switching');
     stage.removeAttribute('aria-busy');
     status.textContent = `${a.label}: ${a.species}. Specimen ${index + 1} of ${ANIMALS.length}.`;
     viewer.wake();
+    if (!initial) {
+      await runGlitch(1, 0, 0.5);
+      if (my === token) stage.classList.remove('is-glitching');
+    }
     // warm the cache for the neighbours once the first one is in
     if (initial) (window.requestIdleCallback || setTimeout)(() => ANIMALS.forEach(load));
   }

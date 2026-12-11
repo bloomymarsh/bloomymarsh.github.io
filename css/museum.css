@@ -2,6 +2,7 @@
    Bloomy ✦ Marsh — a hand-drawn personal museum
    ========================================================================== */
 
+@font-face { font-family: "Fraunces"; src: url("../assets/fonts/Fraunces-latin.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 @font-face { font-family: "Amperzand"; src: url("../assets/fonts/Amperzand.woff2") format("woff2"); font-display: swap; }
 @font-face { font-family: "Noe Display"; src: url("../assets/fonts/Noe-Display-Bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
 @font-face { font-family: "Noe Display"; src: url("../assets/fonts/Noe-Display-Regular-Italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
@@ -256,7 +257,16 @@ html:not(.js) .sketch-box { border: var(--ink-w) solid var(--ink); }
 }
 .specimen-stage canvas.grabbing { cursor: grabbing; }
 .specimen-stage canvas:focus-visible { outline-offset: -4px; }
-.specimen-stage.is-switching canvas { opacity: 0; }
+.specimen-stage.is-glitching canvas { animation: glitch-jolt 0.42s steps(1, end) infinite; }
+@keyframes glitch-jolt {
+  0% { transform: none; clip-path: none; }
+  12% { transform: translate(-6px, 0); clip-path: inset(18% 0 52% 0); }
+  24% { transform: translate(5px, 1px); clip-path: inset(62% 0 8% 0); }
+  36% { transform: translate(-2px, 0); clip-path: none; }
+  52% { transform: translate(8px, -1px); clip-path: inset(34% 0 40% 0); }
+  64% { transform: none; clip-path: inset(0 0 72% 0); }
+  80% { transform: translate(-4px, 0); clip-path: none; }
+}
 .specimen-stage .rod {
   position: absolute;
   left: calc(50% - 10px);
@@ -265,19 +275,7 @@ html:not(.js) .sketch-box { border: var(--ink-w) solid var(--ink); }
   bottom: -2%;
   overflow: visible;
 }
-.hint {
-  position: absolute;
-  right: 10%;
-  bottom: 6%;
-  margin: 0;
-  font-family: var(--italic);
-  font-style: italic;
-  font-size: clamp(10px, 0.95cqw, 14px);
-  color: var(--ink-soft);
-  pointer-events: none;
-  transition: opacity 0.4s;
-}
-.specimen-stage:hover .hint { opacity: 0; }
+
 .table { width: 86%; height: auto; display: block; margin-top: -1%; user-select: none; }
 
 /* ==========================================================================
@@ -321,10 +319,9 @@ html:not(.js) .sketch-box { border: var(--ink-w) solid var(--ink); }
   width: 87.4%;
   height: 76.6%;
   overflow: hidden;
-  background: #e9e7e0;
   clip-path: inset(0);
 }
-.media-pane { position: absolute; inset: 0; will-change: transform; }
+.media-pane { position: absolute; inset: 0; overflow: hidden; will-change: transform; }
 .media-pane > * {
   position: absolute;
   inset: -9% 0;
@@ -332,8 +329,8 @@ html:not(.js) .sketch-box { border: var(--ink-w) solid var(--ink); }
   height: 118%;
   display: block;
 }
-.media { object-fit: cover; background: #1f1e1c; }
-.is-contain .media { object-fit: contain; background: #efeee8; }
+.media { object-fit: cover; }
+.is-contain .media { object-fit: contain; background: transparent; }
 .illustration { background: var(--paper-2); }
 .illustration svg { width: 100%; height: 100%; display: block; }
 
@@ -406,11 +403,9 @@ html:not(.js) .sketch-box { border: var(--ink-w) solid var(--ink); }
 
 /* desktop: one sticky gallery, media scrolls through a single frame */
 @media (min-width: 900px) {
-  .js .exhibits { height: calc(var(--count) * 88vh + 12vh); }
   .js .exhibits-stage {
-    position: sticky;
-    top: 0;
     height: 100vh;
+    min-height: 560px;
     max-width: 1440px;
     padding: 6vh 5vw 4vh;
     grid-template-columns: minmax(0, 1fr) minmax(230px, 270px);
@@ -429,8 +424,6 @@ html:not(.js) .sketch-box { border: var(--ink-w) solid var(--ink); }
   .js .exhibit-media { grid-column: 1; display: flex; justify-content: center; }
   .js .frame-box { width: min(100%, calc((100vh - 18vh) * 929 / 613)); }
   .js .exhibit:not(:first-of-type) .frame-art { display: none; }
-  .js .exhibit .frame-window { background: transparent; }
-  .js .exhibit:first-of-type .frame-window { background: #e9e7e0; }
   .js .media-pane { transform: translate3d(0, calc(var(--offset, 0) * 100%), 0); }
   .js .media-pane > * { transform: translate3d(0, calc(var(--offset, 0) * -14%), 0); }
   .js .exhibit-info {
@@ -507,21 +500,27 @@ html:not(.js) .sketch-box { border: var(--ink-w) solid var(--ink); }
 .spine-art { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; user-select: none; }
 .book + .book { margin-left: -2px; }
 .spine-title {
-  position: relative;
+  /* printed on the spine: sits in the cleared panel of the traced artwork */
+  position: absolute;
+  left: var(--tx, 14%);
+  top: var(--ty, 15%);
+  width: var(--tw, 72%);
+  height: var(--th, 60%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
   writing-mode: vertical-rl;
-  font-family: var(--display);
-  font-weight: 700;
-  font-size: calc(12.5px * max(var(--k), 0.85));
-  line-height: 1.12;
-  letter-spacing: 0.01em;
-  max-height: 64%;
-  max-width: 78%;
+  font-family: "Fraunces", var(--display);
+  font-variation-settings: "SOFT" 100, "WONK" 1, "opsz" 24;
+  font-weight: 560;
+  font-size: var(--fs, 13px);
+  line-height: 1.04;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   text-align: center;
-  padding: 0.6em 0.35em;
-  background: var(--paper-2);
-  border: var(--ink-w) solid var(--ink);
-  border-radius: 3px 5px 3px 4px / 4px 3px 5px 3px;
-  box-shadow: 1.5px 1.5px 0 rgba(0, 0, 0, 0.18);
+  color: var(--ink);
+  overflow: hidden;
+  overflow-wrap: anywhere;
 }
 .book::after {
   content: "";
@@ -540,7 +539,7 @@ html:not(.js) .sketch-box { border: var(--ink-w) solid var(--ink); }
 .book:hover::after,
 .book:focus-within::after { opacity: 1; }
 a.spine:hover, button.spine:hover { color: var(--ink); }
-a.spine:hover .spine-title { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+a.spine:hover .spine-title, button.spine:hover .spine-title { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 
 .bookmark {
   position: absolute;
@@ -653,6 +652,7 @@ a.spine:hover .spine-title { text-decoration: underline; text-decoration-thickne
    ========================================================================== */
 
 @media (max-width: 899px) {
+  .js .media-pane > * { transform: translate3d(0, calc(var(--par, 0) * -7%), 0); will-change: transform; }
   .exhibits-stage { gap: 4.5rem; }
   .exhibit-info { max-width: 34rem; }
   .media-pane > * { inset: 0; height: 100%; }
@@ -695,7 +695,6 @@ a.spine:hover .spine-title { text-decoration: underline; text-decoration-thickne
   }
   .specimen-label { font-size: 15px; gap: 0.6rem; }
   .specimen-stage { width: 100%; }
-  .hint { font-size: 12px; }
 
   .hall-scroll {
     position: relative;

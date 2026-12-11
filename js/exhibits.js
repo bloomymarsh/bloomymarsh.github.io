@@ -1,9 +1,11 @@
 /**
  * exhibits.js — Section 2: six game projects shown through one ornate frame
- * (items 13–15). On wide screens the gallery is sticky: scrolling slides each
- * project's media through the frame (with a slower inner layer for parallax)
- * while the museum label and CTAs cross-fade. On small screens every exhibit
- * gets its own frame and the projects simply stack.
+ * (items 13–15). On wide screens one frame holds every project: scrolling
+ * with the pointer over the frame slides the next project's media through it
+ * (with a slower inner layer for parallax) while the museum label and CTAs
+ * cross-fade; scrolling anywhere else scrolls the page. On small screens every
+ * exhibit gets its own frame, the projects stack, and each frame's media
+ * drifts with the scroll.
  */
 import { svgEl, makePen, rectPts, ellipsePts, motion } from './sketch.js';
 
@@ -32,19 +34,43 @@ export function initExhibits(section) {
     });
   });
 
-  /* ---- scroll-driven state ---- */
-  let active = -1, inView = false, raf = 0;
+  /* ---- state ---- */
+  let active = -1, inView = false;
   const panes = exhibits.map((ex) => ex.querySelector('.media-pane'));
   const videos = exhibits.map((ex) => ex.querySelector('video'));
+  const frameBox = section.querySelector('.frame-box');
+  const overFrame = (x, y) => {
+    const r = frameBox.getBoundingClientRect();
+    return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+  };
 
-  function progress() {
-    const r = wrap.getBoundingClientRect();
-    const total = r.height - window.innerHeight;
-    const raw = clamp01(-r.top / Math.max(1, total)) * (count - 1);
-    const i = Math.min(count - 2, Math.floor(raw));
-    const f = raw - i;
-    // hold each exhibit still for most of its scroll span, then glide
-    return i + smooth(clamp01((f - 0.3) / 0.4));
+  /* desktop: one frame. The wheel (or a vertical swipe) changes the exhibit
+     only while the pointer is over the frame; everywhere else, and past the
+     first or last exhibit, the page scrolls as usual. */
+  let pos = 0, target = 0, from = 0, t0 = 0, anim = 0, lockUntil = 0, wheelAcc = 0, wheelT = 0;
+  const DUR = 720;
+
+  function paint(p) {
+    panes.forEach((pane, i) => pane.style.setProperty('--offset', (i - p).toFixed(4)));
+  }
+  function tick(now) {
+    const t = clamp01((now - t0) / DUR);
+    pos = from + (target - from) * smooth(smooth(t));
+    paint(pos);
+    anim = t < 1 ? requestAnimationFrame(tick) : 0;
+  }
+  function goTo(k, { scroll = true } = {}) {
+    k = Math.max(0, Math.min(count - 1, k));
+    if (!desktop.matches) {
+      if (scroll) exhibits[k].scrollIntoView({ behavior: motion.reduced ? 'auto' : 'smooth', block: 'center' });
+      return;
+    }
+    if (k === target && anim) return;
+    target = k;
+    setActive(k);
+    if (motion.reduced) { pos = k; paint(k); return; }
+    from = pos; t0 = performance.now();
+    if (!anim) anim = requestAnimationFrame(tick);
   }
 
   function setActive(k) {
@@ -55,14 +81,57 @@ export function initExhibits(section) {
     playVideos();
   }
 
-  function update() {
-    raf = 0;
-    if (!desktop.matches) return;
-    const p = motion.reduced ? Math.round(progress()) : progress();
-    panes.forEach((pane, i) => pane.style.setProperty('--offset', (i - p).toFixed(4)));
-    setActive(Math.round(p));
+  function step(dir, e) {
+    const next = target + dir;
+    if (next < 0 || next > count - 1) return false; // let the page scroll on
+    e.preventDefault();
+    if (performance.now() < lockUntil) return true;
+    lockUntil = performance.now() + DUR * 0.85;
+    goTo(next);
+    return true;
   }
-  const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
+  wrap.addEventListener('wheel', (e) => {
+    if (!desktop.matches || e.ctrlKey || !overFrame(e.clientX, e.clientY)) return;
+    const d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+    const dir = Math.sign(d);
+    if (!dir) return;
+    const next = target + dir;
+    if (next < 0 || next > count - 1) { wheelAcc = 0; return; }
+    e.preventDefault();
+    const now = performance.now();
+    if (now - wheelT > 260) wheelAcc = 0; // a new gesture
+    wheelT = now;
+    wheelAcc += d * (e.deltaMode === 1 ? 32 : 1);
+    if (Math.abs(wheelAcc) >= 50) { wheelAcc = 0; step(dir, e); }
+  }, { passive: false });
+
+  let touchY = null;
+  wrap.addEventListener('touchstart', (e) => {
+    const t = e.touches[0];
+    touchY = desktop.matches && overFrame(t.clientX, t.clientY) ? t.clientY : null;
+  }, { passive: true });
+  wrap.addEventListener('touchmove', (e) => {
+    if (touchY === null) return;
+    const dy = touchY - e.touches[0].clientY;
+    if (Math.abs(dy) < 40) { if (target + Math.sign(dy) >= 0 && target + Math.sign(dy) <= count - 1) e.preventDefault(); return; }
+    if (step(Math.sign(dy), e)) touchY = e.touches[0].clientY; else touchY = null;
+  }, { passive: false });
+
+  /* mobile: every exhibit has its own frame; the media drifts inside it as
+     the page scrolls (parallax) */
+  let praf = 0;
+  function parallax() {
+    praf = 0;
+    if (desktop.matches || motion.reduced) return;
+    const vh = window.innerHeight;
+    panes.forEach((pane) => {
+      const r = pane.getBoundingClientRect();
+      if (r.bottom < -50 || r.top > vh + 50) return;
+      const f = Math.max(-1, Math.min(1, (r.top + r.height / 2 - vh / 2) / (vh / 2 + r.height / 2)));
+      pane.style.setProperty('--par', f.toFixed(4));
+    });
+  }
+  const onScroll = () => { if (!praf) praf = requestAnimationFrame(parallax); };
 
   function playVideos() {
     videos.forEach((v, i) => {
@@ -84,14 +153,18 @@ export function initExhibits(section) {
   if (motion.reduced) videos.forEach((v) => v && v.removeAttribute('loop'));
 
   function layoutMode() {
+    active = -1;
     if (desktop.matches) {
-      active = -1;
-      update();
+      panes.forEach((p) => p.style.removeProperty('--par'));
+      pos = target = Math.max(0, target);
+      paint(pos);
+      setActive(target);
     } else {
+      cancelAnimationFrame(anim); anim = 0;
       panes.forEach((p) => p.style.removeProperty('--offset'));
       exhibits.forEach((ex) => ex.classList.add('is-active'));
-      active = -1;
       playVideos();
+      parallax();
     }
   }
   desktop.addEventListener('change', layoutMode);
@@ -99,19 +172,11 @@ export function initExhibits(section) {
   window.addEventListener('resize', onScroll);
   layoutMode();
 
-  /* ---- jump to an exhibit (buttons, keyboard focus) ---- */
-  function goTo(k) {
-    k = Math.max(0, Math.min(count - 1, k));
-    if (!desktop.matches) { exhibits[k].scrollIntoView({ behavior: motion.reduced ? 'auto' : 'smooth' }); return; }
-    const r = wrap.getBoundingClientRect();
-    const total = r.height - window.innerHeight;
-    const top = window.scrollY + r.top + (k / (count - 1)) * total;
-    window.scrollTo({ top, behavior: motion.reduced ? 'auto' : 'smooth' });
-  }
-  section.querySelector('[data-exhibit-prev]')?.addEventListener('click', () => goTo(active - 1));
-  section.querySelector('[data-exhibit-next]')?.addEventListener('click', () => goTo(active + 1));
+  /* ---- buttons, keyboard focus ---- */
+  section.querySelector('[data-exhibit-prev]')?.addEventListener('click', () => goTo(target - 1));
+  section.querySelector('[data-exhibit-next]')?.addEventListener('click', () => goTo(target + 1));
   exhibits.forEach((ex, i) => ex.addEventListener('focusin', () => {
-    if (desktop.matches && i !== active) goTo(i);
+    if (desktop.matches && i !== target) goTo(i, { scroll: false });
   }));
 }
 
