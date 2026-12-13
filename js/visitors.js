@@ -24,7 +24,6 @@ const H = 118; // adult height at scale 1 (feet at y = 0, facing +x)
 
 const PAPER = '#f4f3ef', DARK = '#1c1b19', LIGHT = '#e3e1da', WHITE = PAPER;
 const DEG = Math.PI / 180;
-const f1 = (v) => Math.round(v * 10) / 10;
 const at = (p, len, ang) => [p[0] + Math.sin(ang * DEG) * len, p[1] + Math.cos(ang * DEG) * len]; // 0° = down, + = forward
 
 /** Catmull–Rom resample through the points. */
@@ -49,25 +48,23 @@ function trim(pts, a, b) {
   return s.slice(Math.floor(a * (s.length - 1)), Math.max(Math.floor(a * (s.length - 1)) + 2, Math.ceil(b * (s.length - 1)) + 1));
 }
 
-/** A tapered, pressure-varying brush stroke along pts. */
+/**
+ * A pen line along pts, drawn at the same weight as the rest of the site's
+ * ink whatever the figure's size (non-scaling stroke). w is kept so the
+ * calls' sense of heavier and lighter marks on record.
+ */
 function brush(P, pts, w, o = {}) {
   const s = sample(pts, 2.2);
   if (s.length < 2) return;
-  const n = s.length, ph = P.rand() * 6.28, fr = 0.3 + P.rand() * 0.25;
-  const t0 = o.t0 ?? 0.16, t1 = o.t1 ?? 0.22;
-  const L = [], R = [];
-  for (let i = 0; i < n; i++) {
-    const a = s[Math.max(0, i - 1)], b = s[Math.min(n - 1, i + 1)];
-    let dx = b[0] - a[0], dy = b[1] - a[1];
-    const d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d;
-    const t = n > 1 ? i / (n - 1) : 0;
-    const taper = Math.pow(Math.max(0, Math.min(1, t / t0, (1 - t) / t1)), 0.5);
-    const hw = (w * (0.3 + 0.7 * taper) * (0.82 + 0.3 * Math.sin(i * fr + ph))) / 2;
-    L.push([s[i][0] - dy * hw, s[i][1] + dx * hw]);
-    R.push([s[i][0] + dy * hw, s[i][1] - dx * hw]);
-  }
-  const poly = L.concat(R.reverse());
-  return svgEl('path', { d: 'M' + poly.map((p) => f1(p[0]) + ' ' + f1(p[1])).join('L') + 'Z', fill: o.fill ?? DARK }, P.g);
+  return svgEl('path', {
+    d: pathD(s),
+    fill: 'none',
+    stroke: o.fill ?? DARK,
+    'stroke-width': 1.4,
+    'stroke-linecap': 'round',
+    'stroke-linejoin': 'round',
+    'vector-effect': 'non-scaling-stroke',
+  }, P.g);
 }
 
 /** A flat fill with no outline (the brush strokes go on top). */

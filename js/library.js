@@ -4,7 +4,7 @@
  *
  * The spines are redrawn from traces of the bookshelf illustration
  * (js/traced.js). Seven carry real project titles, printed into a cleared
- * panel of the spine; eight are decorative.
+ * panel of the spine; ten are decorative.
  *
  * At rest the vase stands right against the last book and holds the row
  * upright. On wide screens it can be dragged along the shelf (or nudged with

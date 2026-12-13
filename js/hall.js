@@ -24,6 +24,12 @@ export function drawHall(svg) {
   const pen = makePen(art, { seed: 11, amp: 1.0, step: 8 });
 
   /* ---- architecture ---- */
+  // paper behind the walls and floor (filled on phones only, where the hall
+  // slides up over the title: the title stays visible above the ceiling line)
+  svgEl('path', {
+    class: 'hall-fill',
+    d: 'M-6 300L272 292L655 348L848 343L1006 281L1006 640L-6 640Z',
+  }, art);
   pen.shape([[-6, 300], [272, 292], [655, 348], [848, 343], [1006, 281]]);
   pen.shape([[-6, 590], [272, 583], [655, 470], [848, 463], [1006, 557]]);
   pen.line(272, 292, 272, 583);

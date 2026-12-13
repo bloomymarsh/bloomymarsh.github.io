@@ -43,10 +43,10 @@ startVisitors(hall, { observeEl: hall });
 const map = document.getElementById('world-map');
 const bubble = document.getElementById('map-bubble');
 const showBubble = (on) => { bubble.classList.toggle('is-visible', on); map.classList.toggle('is-coloured', on); };
-map.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && showBubble(true));
-map.addEventListener('pointerleave', (e) => e.pointerType === 'mouse' && showBubble(false));
 // phones get no hover effects, so a tap on the map does nothing there
 const phone = window.matchMedia('(max-width: 760px)');
+map.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && !phone.matches && showBubble(true));
+map.addEventListener('pointerleave', (e) => e.pointerType === 'mouse' && showBubble(false));
 map.addEventListener('focus', () => !phone.matches && showBubble(true));
 map.addEventListener('blur', () => showBubble(false));
 map.addEventListener('click', () => !phone.matches && showBubble(!bubble.classList.contains('is-visible')));

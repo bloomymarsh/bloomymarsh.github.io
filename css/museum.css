@@ -7,9 +7,6 @@
 @font-face { font-family: "Noe Display"; src: url("../assets/fonts/Noe-Display-Bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
 @font-face { font-family: "Noe Display"; src: url("../assets/fonts/Noe-Display-Regular-Italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
 @font-face { font-family: "Noe Text"; src: url("../assets/fonts/Noe-Text-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
-/* Noe Text has no arrows: borrow Noe Display's (→ ← ↑ ↓), so they never fall
-   back to a system or emoji arrow */
-@font-face { font-family: "Noe Text"; src: url("../assets/fonts/Noe-Display-Bold.woff2") format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+2190-2193; }
 
 :root {
   --paper: #f4f3ef;
@@ -91,6 +88,29 @@ svg[data-trace] { overflow: visible; }
 .label-art { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
 .board-art { display: none; }
 
+/* the site's one arrow: a hand-drawn stroke, inked in the text colour */
+.arw {
+  display: inline-block;
+  width: 1.45em;
+  height: 0.66em;
+  vertical-align: -0.04em;
+  background: currentColor;
+  -webkit-mask: url("../assets/img/arrow.svg") center / contain no-repeat;
+  mask: url("../assets/img/arrow.svg") center / contain no-repeat;
+}
+.arw-l { transform: scaleX(-1); }
+.arw-up { width: 0.66em; height: 1.2em; -webkit-mask: none; mask: none; background: none; position: relative; }
+.arw-up::before {
+  content: "";
+  position: absolute;
+  left: 50%; top: 50%;
+  width: 1.2em; height: 0.55em;
+  transform: translate(-50%, -50%) rotate(-90deg);
+  background: currentColor;
+  -webkit-mask: url("../assets/img/arrow.svg") center / contain no-repeat;
+  mask: url("../assets/img/arrow.svg") center / contain no-repeat;
+}
+
 .arrow {
   font-size: 1.15em;
   line-height: 1;
@@ -119,6 +139,7 @@ svg[data-trace] { overflow: visible; }
    it); only the map takes the pointer */
 .hall { pointer-events: none; }
 .hall .world-map { pointer-events: auto; }
+.hall-fill { fill: none; stroke: none; }
 .hall { display: block; width: 100%; height: 100%; overflow: visible; }
 
 .masthead {
@@ -167,8 +188,8 @@ svg[data-trace] { overflow: visible; }
   font-size: clamp(11px, 1.42cqw, 24px);
   line-height: 1.05;
 }
-.wayfinding a > span[aria-hidden] { font-size: 1.25em; line-height: 0.9; }
-.wayfinding a { transition: color 0.2s, transform 0.2s; display: flex; justify-content: space-between; align-items: flex-start; gap: 0.4em; }
+.wayfinding a { transition: color 0.2s, transform 0.2s; display: block; }
+.wayfinding .arw { width: 1.2em; }
 .wayfinding a:hover { transform: translateX(3px); }
 
 /* item 8 — map */
@@ -256,7 +277,8 @@ svg[data-trace] { overflow: visible; }
 .label-title { margin: 0; font-size: 1.12em; line-height: 1.15; transition: opacity 0.25s; }
 .label-species { margin: 0.25em 0 0; font-family: var(--italic); font-size: 0.66em; color: var(--ink-soft); line-height: 1.25; }
 
-.specimen-stage { position: relative; flex: 1; width: 130%; min-height: 0; }
+/* the head stands on the table (over its top), still behind the visitors */
+.specimen-stage { position: relative; z-index: 1; flex: 1; width: 130%; min-height: 0; }
 .specimen-stage canvas {
   position: absolute;
   inset: 0;
@@ -295,7 +317,7 @@ svg[data-trace] { overflow: visible; }
 }
 @keyframes beam { 50% { opacity: 0.7; } }
 
-.table { width: 65%; height: auto; aspect-ratio: 259 / 172; display: block; margin-top: -1%; user-select: none; }
+.table { position: relative; z-index: 0; width: 65%; height: auto; aspect-ratio: 259 / 172; display: block; margin-top: -1%; user-select: none; }
 
 /* ==========================================================================
    Plaques (section titles)
@@ -482,12 +504,14 @@ html:not(.js) .exhibit { grid-row: auto; }
 /* desktop: frame on the left; title, label and links on the right. The
    media scrolls vertically through the frame. */
 @media (min-width: 900px) {
+  /* the label column starts where the museum sign does (64.4% across
+     the hall, which runs the full width) */
+  .games { container-type: inline-size; }
   .exhibits-stage {
     height: 100vh;
     min-height: 560px;
-    max-width: 1440px;
-    padding: 6vh 8vw 6vh 6vw;
-    grid-template-columns: minmax(0, 1fr) clamp(260px, 22vw, 310px);
+    padding: 6vh 8cqw 6vh 6cqw;
+    grid-template-columns: minmax(0, 1fr) 27.6cqw;
     grid-template-rows: auto auto auto;
     column-gap: clamp(32px, 6.5vw, 100px);
     align-content: center;
@@ -608,7 +632,7 @@ a.spine:hover, button.spine:hover { color: var(--ink); }
   rotate: calc(var(--lean, 0rad) * -1); /* stays level while its book leans */
 }
 .book:nth-child(-n+3) .book-card { left: 0; transform: translate(0, 8px); }
-.book:nth-last-child(-n+3) .book-card { left: auto; right: 0; transform: translate(0, 8px); }
+.book:nth-last-child(-n+6) .book-card { left: auto; right: 0; transform: translate(0, 8px); }
 .book:hover .book-card,
 .book:focus-within .book-card,
 .book.is-open .book-card {
@@ -618,7 +642,7 @@ a.spine:hover, button.spine:hover { color: var(--ink); }
   transition: opacity 0.25s, transform 0.25s;
 }
 .book:nth-child(-n+3):is(:hover, :focus-within, .is-open) .book-card,
-.book:nth-last-child(-n+3):is(:hover, :focus-within, .is-open) .book-card { transform: none; }
+.book:nth-last-child(-n+6):is(:hover, :focus-within, .is-open) .book-card { transform: none; }
 .card-title { margin: 0 0 0.35rem; font-family: var(--display); font-weight: 700; font-size: 0.98rem; line-height: 1.2; }
 .card-desc { margin: 0; font-family: var(--italic); font-style: italic; font-size: 0.82rem; line-height: 1.4; }
 .card-meta { margin: 0.45rem 0 0; font-size: 0.68rem; color: var(--ink-soft); }
@@ -699,9 +723,16 @@ a.spine:hover, button.spine:hover { color: var(--ink); }
      layer; scrolling slides the hall up over it while it stays still */
   .hall-stage {
     aspect-ratio: auto;
-    display: block;
+    display: flex;
+    flex-direction: column;
+    min-height: 100svh; /* the first screen holds only the title and the hall */
     container-type: normal;
   }
+  /* paper below the hall, so the title never shows again under it */
+  .hall-stage::after { content: ""; flex: 1; position: relative; z-index: 2; background: var(--paper); margin-top: -1px; }
+  .hall-fill { fill: var(--paper); }
+  .hall .world-map { pointer-events: none; cursor: default; }
+  .map-colour, .bubble { display: none; }
   .masthead {
     position: sticky;
     top: 31svh;
@@ -724,7 +755,6 @@ a.spine:hover, button.spine:hover { color: var(--ink); }
     z-index: 2;
     width: 100%;
     overflow: hidden;
-    background: var(--paper);
   }
   /* the hall is drawn 1000 wide; show x ≈ 465–985 and crop the ceiling */
   .hall { width: 192vw; height: auto; display: block; margin: -21vw 0 0 -89vw; }
@@ -753,7 +783,7 @@ a.spine:hover, button.spine:hover { color: var(--ink); }
      so it never pokes past the viewport edge. */
   .book-card,
   .book:nth-child(-n+3) .book-card,
-  .book:nth-last-child(-n+3) .book-card {
+  .book:nth-last-child(-n+6) .book-card {
     position: fixed;
     top: auto;
     bottom: max(1rem, env(safe-area-inset-bottom));
