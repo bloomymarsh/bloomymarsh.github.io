@@ -4,9 +4,8 @@
  * with the pointer over the frame slides the next project's media through it
  * (with a slower inner layer for parallax) while the museum label and CTAs
  * cross-fade; scrolling down past the last project comes back to the first,
- * and scrolling anywhere else scrolls the page. On small screens every
- * exhibit gets its own frame in a strip that is swiped sideways, and each
- * frame's media drifts as it slides past.
+ * and scrolling anywhere else scrolls the page. On small screens
+ * the frame works the same way, swiped sideways instead.
  */
 import { svgEl, makePen, rectPts, ellipsePts, motion } from './sketch.js';
 
@@ -36,6 +35,11 @@ export function initExhibits(section) {
   });
 
   /* ---- state ---- */
+  // One frame holds every project, on every screen. Over the frame, a
+  // vertical scroll (desktop) or a sideways swipe (phones and tablets)
+  // slides the next project's media through it — with a slower inner layer
+  // for parallax — while its museum label cross-fades. Past the last project
+  // it comes back round to the first.
   let active = -1, inView = false;
   const panes = exhibits.map((ex) => ex.querySelector('.media-pane'));
   const videos = exhibits.map((ex) => ex.querySelector('video'));
@@ -45,15 +49,12 @@ export function initExhibits(section) {
     return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
   };
 
-  /* desktop: one frame. The wheel (or a vertical swipe) changes the exhibit
-     only while the pointer is over the frame; everywhere else, and past the
-     first or last exhibit, the page scrolls as usual. */
   let pos = 0, target = 0, from = 0, t0 = 0, anim = 0, lockUntil = 0, wheelAcc = 0, wheelT = 0;
   const DUR = 720;
 
   const mod = (k) => ((k % count) + count) % count;
   // positions run on past the last exhibit (6 → back to 1), so each pane's
-  // offset is wrapped to the nearest copy: the first exhibit slides in below
+  // offset is wrapped to the nearest copy: the first exhibit slides in after
   // the last one rather than rewinding through all of them
   function paint(p) {
     panes.forEach((pane, i) => {
@@ -71,7 +72,6 @@ export function initExhibits(section) {
     paint(pos);
   }
   function goTo(k) {
-    if (!desktop.matches) { slideTo(mod(k)); return; }
     if (k === target && anim) return;
     target = k;
     setActive(mod(k));
@@ -88,16 +88,16 @@ export function initExhibits(section) {
     playVideos();
   }
 
-  // scrolling down past the last exhibit comes back round to the first;
-  // scrolling up from the first lets the page scroll on
-  const canStep = (dir) => !(dir < 0 && mod(target) === 0);
+  // Desktop: scrolling up from the first project lets the page scroll on, so
+  // the frame never traps the page. Sideways swipes don't scroll the page, so
+  // on phones the projects wrap both ways.
+  const canStep = (dir) => !desktop.matches || !(dir < 0 && mod(target) === 0);
   function step(dir, e) {
     if (!canStep(dir)) return false;
-    const next = target + dir;
-    e.preventDefault();
+    e?.preventDefault();
     if (performance.now() < lockUntil) return true;
     lockUntil = performance.now() + DUR * 0.85;
-    goTo(next);
+    goTo(target + dir);
     return true;
   }
   wrap.addEventListener('wheel', (e) => {
@@ -114,48 +114,32 @@ export function initExhibits(section) {
     if (Math.abs(wheelAcc) >= 50) { wheelAcc = 0; step(dir, e); }
   }, { passive: false });
 
-  let touchY = null;
+  // touch: vertical swipes over the frame on desktop-sized screens, sideways
+  // swipes over the frame or its label on smaller ones (the page still
+  // scrolls vertically there: the stage is touch-action: pan-y)
+  let touch = null;
   wrap.addEventListener('touchstart', (e) => {
     const t = e.touches[0];
-    touchY = desktop.matches && overFrame(t.clientX, t.clientY) ? t.clientY : null;
+    touch = !desktop.matches || overFrame(t.clientX, t.clientY) ? { x: t.clientX, y: t.clientY } : null;
   }, { passive: true });
   wrap.addEventListener('touchmove', (e) => {
-    if (touchY === null) return;
-    const dy = touchY - e.touches[0].clientY;
-    if (Math.abs(dy) < 40) { if (canStep(Math.sign(dy))) e.preventDefault(); return; }
-    if (step(Math.sign(dy), e)) touchY = e.touches[0].clientY; else touchY = null;
+    if (!touch) return;
+    const t = e.touches[0];
+    if (desktop.matches) {
+      const dy = touch.y - t.clientY;
+      if (Math.abs(dy) < 40) { if (canStep(Math.sign(dy))) e.preventDefault(); return; }
+      if (step(Math.sign(dy), e)) touch = { x: t.clientX, y: t.clientY }; else touch = null;
+    } else {
+      const dx = touch.x - t.clientX, dy = touch.y - t.clientY;
+      if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 12) { touch = null; return; } // a page scroll
+      if (Math.abs(dx) >= 40) { step(Math.sign(dx)); touch = null; }
+    }
   }, { passive: false });
-
-  /* mobile: every exhibit has its own frame, side by side in a strip that
-     is swiped sideways; each frame's media drifts the other way as it
-     slides (parallax) */
-  const stage = section.querySelector('.exhibits-stage');
-  let praf = 0;
-  function parallax() {
-    praf = 0;
-    if (desktop.matches) return;
-    const sr = stage.getBoundingClientRect();
-    const mid = sr.left + sr.width / 2;
-    let near = 0, best = Infinity;
-    panes.forEach((pane, i) => {
-      const r = pane.getBoundingClientRect();
-      const d = r.left + r.width / 2 - mid;
-      if (Math.abs(d) < best) { best = Math.abs(d); near = i; }
-      if (!motion.reduced) pane.style.setProperty('--par', Math.max(-1, Math.min(1, d / sr.width)).toFixed(4));
-    });
-    if (counter) counter.textContent = String(near + 1);
-  }
-  const onScroll = () => { if (!praf) praf = requestAnimationFrame(parallax); };
-  function slideTo(k) {
-    const ex = exhibits[k];
-    stage.scrollTo({ left: ex.offsetLeft - (stage.clientWidth - ex.offsetWidth) / 2, behavior: motion.reduced ? 'auto' : 'smooth' });
-  }
 
   function playVideos() {
     videos.forEach((v, i) => {
       if (!v) return;
-      const shouldPlay = desktop.matches ? inView && i === active : v.dataset.visible === '1';
-      if (shouldPlay) {
+      if (inView && i === active) {
         if (v.preload === 'none') v.preload = 'auto';
         v.play().catch(() => {});
       } else if (!v.paused) v.pause();
@@ -163,38 +147,16 @@ export function initExhibits(section) {
   }
 
   new IntersectionObserver(([e]) => { inView = e.isIntersecting; playVideos(); }, { threshold: 0.1 }).observe(wrap);
-  const vio = new IntersectionObserver((entries) => {
-    for (const e of entries) e.target.dataset.visible = e.isIntersecting ? '1' : '0';
-    playVideos();
-  }, { threshold: 0.35 });
-  videos.forEach((v) => v && vio.observe(v));
   if (motion.reduced) videos.forEach((v) => v && v.removeAttribute('loop'));
 
-  function layoutMode() {
-    active = -1;
-    if (desktop.matches) {
-      panes.forEach((p) => p.style.removeProperty('--par'));
-      pos = target = Math.max(0, target);
-      paint(pos);
-      setActive(target);
-    } else {
-      cancelAnimationFrame(anim); anim = 0;
-      panes.forEach((p) => p.style.removeProperty('--offset'));
-      exhibits.forEach((ex) => ex.classList.add('is-active'));
-      playVideos();
-      parallax();
-    }
-  }
-  desktop.addEventListener('change', layoutMode);
-  stage.addEventListener('scroll', onScroll, { passive: true });
-  window.addEventListener('resize', onScroll);
-  layoutMode();
+  paint(0);
+  setActive(0);
 
   /* ---- buttons, keyboard focus ---- */
   section.querySelector('[data-exhibit-prev]')?.addEventListener('click', () => goTo(target - 1));
   section.querySelector('[data-exhibit-next]')?.addEventListener('click', () => goTo(target + 1));
   exhibits.forEach((ex, i) => ex.addEventListener('focusin', () => {
-    if (desktop.matches && i !== target) goTo(i);
+    if (i !== mod(target)) goTo(i);
   }));
 }
 

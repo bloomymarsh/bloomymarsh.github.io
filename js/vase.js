@@ -2,22 +2,21 @@
  * vase.js — the 3D flower vase that holds up the books (item 17).
  * Models: "VASE (PBR free model)" by SHARK FIN and "Orchid flower" by Lassi
  * Kaukonen (both CC BY 4.0, via Sketchfab), slimmed and stood upright by
- * tools/process-vase.mjs. Three sprays of the orchid are set in the vase.
- * Same grayscale → orange hover treatment as the specimen heads.
+ * tools/process-vase.mjs. Three sprays of the orchid are set in the vase,
+ * blossoms to the front, leaning right, away from the books it holds up.
+ * It stands still, facing front: grayscale, showing its own colours on hover.
  */
 import { createViewer, tint, THREE } from './three-kit.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const VASE_H = 0.95; // display units
-const SPRAY_H = 1.2;
+const SPRAY_H = 1.35;
 
 export function initVase(root) {
   const canvas = root.querySelector('canvas');
-  // on wide screens the vase slides along the shelf when dragged (library.js);
-  // it rolls a little as it goes. On phones a drag turns it.
-  const wide = window.matchMedia('(min-width: 900px)');
-  const viewer = createViewer(canvas, { cameraPos: [0, 1.2, 4.6], target: [0, 1.28, 0], fov: 36, autoSpin: 0.12, hoverEl: root, spotScale: 48, canRotate: () => !wide.matches });
-  root.addEventListener('vase-slide', (e) => viewer.spin(e.detail.dx * 0.012));
+  // the vase never turns; on wide screens it slides along the shelf when
+  // dragged (library.js)
+  const viewer = createViewer(canvas, { cameraPos: [0.1, 1.06, 3.35], target: [0.1, 1.06, 0], fov: 36, autoSpin: 0, hoverEl: root, spotScale: 48, canRotate: () => false, trueHover: true });
   const loader = new GLTFLoader();
   const group = new THREE.Group();
   viewer.turntable.add(group);
@@ -61,16 +60,46 @@ export function initVase(root) {
         if (p.y < foot.y) foot.copy(p);
       }
     });
-    [[0, 0, 0], [2.3, -0.08, 0.12], [4.3, 0.06, -0.1]].forEach(([yaw, dy, tilt], i) => {
+    // [yaw, height, lean to the right, depth]: every spray shows its blossoms
+    [[0, 0, 0.16, 0.05], [-0.6, -0.1, 0.02, -0.06], [0.4, -0.05, 0.3, -0.02]].forEach(([yaw, dy, lean, dz], i) => {
       const holder = new THREE.Group();
       const s = i ? spray.clone() : spray;
       s.position.copy(foot).multiplyScalar(-1);
       holder.add(s);
-      holder.position.copy(mouth).add(new THREE.Vector3(0, dy - 0.25, 0));
-      holder.rotation.set(tilt, yaw, -tilt * 0.6);
-      holder.scale.setScalar(1 - i * 0.08);
+      holder.position.copy(mouth).add(new THREE.Vector3(0, dy - 0.25, dz));
+      holder.rotation.set(0, yaw, -lean, 'ZYX');
+      holder.scale.setScalar(1 - i * 0.12);
       group.add(holder);
     });
+    group.updateMatrixWorld(true);
+    // tell the shelf (library.js) where the body of the vase is in the
+    // canvas: the left edge of its widest point, and its foot
+    const measure = () => {
+      viewer.camera.updateMatrixWorld();
+      const q = new THREE.Vector3();
+      let edge = null;
+      vase.traverse((o) => {
+        if (!o.isMesh) return;
+        const pos = o.geometry.attributes.position;
+        for (let i = 0; i < pos.count; i += 2) {
+          q.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
+          if (q.y < VASE_H * 0.1 || q.y > VASE_H * 0.75) continue;
+          const n = q.clone().project(viewer.camera);
+          if (!edge || n.x < edge.x) edge = n;
+        }
+      });
+      const foot = new THREE.Vector3(0, 0, 0).project(viewer.camera);
+      root.dataset.edgeX = ((edge.x + 1) / 2).toFixed(4);
+      root.dataset.edgeY = ((1 - edge.y) / 2).toFixed(4);
+      root.dataset.footY = ((1 - foot.y) / 2).toFixed(4);
+    };
+    const remeasure = () => {
+      const before = root.dataset.edgeX;
+      measure();
+      if (before === undefined || Math.abs(before - root.dataset.edgeX) > 0.002) root.dispatchEvent(new CustomEvent('vase-ready'));
+    };
+    remeasure();
+    new ResizeObserver(() => requestAnimationFrame(remeasure)).observe(canvas);
     viewer.wake();
   }).catch((err) => console.warn('Vase models failed to load', err));
 

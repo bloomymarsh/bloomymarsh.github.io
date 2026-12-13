@@ -106,8 +106,8 @@ svg[data-trace] { overflow: visible; }
 
 .hall-stage {
   position: relative;
-  width: 100%; /* the hall runs edge to edge */
-  aspect-ratio: 1000 / 650;
+  width: 100%; /* the hall runs edge to edge; its ceiling is cropped */
+  aspect-ratio: 1000 / 465;
   container-type: inline-size;
 }
 
@@ -116,7 +116,7 @@ svg[data-trace] { overflow: visible; }
 
 .masthead {
   position: absolute;
-  top: 2.6%;
+  top: 3.6%;
   left: 50%;
   transform: translateX(-50%);
   text-align: center;
@@ -148,19 +148,20 @@ svg[data-trace] { overflow: visible; }
 /* item 6 — the hanging sign */
 .wayfinding {
   position: absolute;
-  left: 74.4%;
-  top: 29.9%;
-  width: 9.4%;
-  height: 10.2%;
+  left: 73.6%;
+  top: 22.8%;
+  width: 10.8%;
+  height: 13.6%;
   z-index: 3;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 0.15em;
-  font-size: clamp(10px, 1.2cqw, 20px);
-  line-height: 1.15;
+  gap: 0.45em;
+  font-size: clamp(11px, 1.42cqw, 24px);
+  line-height: 1.05;
 }
-.wayfinding a { transition: color 0.2s, transform 0.2s; display: inline-block; white-space: nowrap; }
+.wayfinding a > span[aria-hidden] { font-size: 1.25em; line-height: 0.9; }
+.wayfinding a { transition: color 0.2s, transform 0.2s; display: flex; justify-content: space-between; align-items: flex-start; gap: 0.4em; }
 .wayfinding a:hover { transform: translateX(3px); }
 
 /* item 8 — map */
@@ -185,7 +186,7 @@ svg[data-trace] { overflow: visible; }
 .bubble {
   position: absolute;
   left: 44%;
-  top: 46%;
+  top: 32%;
   z-index: 4;
   margin: 0;
   max-width: 17em;
@@ -218,10 +219,10 @@ svg[data-trace] { overflow: visible; }
    its feet just in front of the skirting line */
 .specimen {
   position: absolute;
-  left: 4.5%;
-  width: 18.5%;
-  top: 47%;
-  bottom: 7.4%;
+  left: 4.6%;
+  width: 18%;
+  top: 33.4%;
+  bottom: 0.6%;
   margin: 0;
   z-index: 2;
   display: flex;
@@ -281,13 +282,13 @@ svg[data-trace] { overflow: visible; }
   height: 72%;
   transform: translateX(-50%);
   clip-path: polygon(42% 100%, 58% 100%, 100% 0, 0 0);
-  background: linear-gradient(to top, rgba(74, 134, 222, 0.34), rgba(74, 134, 222, 0.06) 70%, transparent);
+  background: linear-gradient(to top, rgba(31, 30, 28, 0.2), rgba(31, 30, 28, 0.04) 70%, transparent);
   pointer-events: none;
   animation: beam 3.2s ease-in-out infinite;
 }
 @keyframes beam { 50% { opacity: 0.7; } }
 
-.table { width: 76%; height: auto; aspect-ratio: 259 / 172; display: block; margin-top: -1%; user-select: none; }
+.table { width: 75%; height: auto; aspect-ratio: 259 / 172; display: block; margin-top: -1%; user-select: none; }
 
 /* ==========================================================================
    Plaques (section titles)
@@ -295,24 +296,53 @@ svg[data-trace] { overflow: visible; }
 
 .plaque { text-align: center; margin: 0 auto 2rem; padding: 0 1rem; }
 .plaque h2 { margin: 0.1rem 0 0; font-family: var(--display); font-weight: 700; font-size: clamp(1.8rem, 3.2vw, 2.6rem); line-height: 1.1; }
-.papers .plaque { margin-bottom: 2rem; }
-.plaque-note { margin: 0.4rem 0 0; font-family: var(--italic); font-style: italic; color: var(--ink-soft); }
+.papers .plaque { margin-bottom: 1.2rem; }
+/* the book row only scrolls sideways on phones */
+@media (min-width: 761px) { .papers p.gallery-hint { display: none; } }
+
+/* "Gallery of Play", "Library of Curiosity": plain serif with an italic "of",
+   on two lines on wide screens, one line on phones */
+.plaque h2.duo {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(2.6rem, 4.3vw, 4.4rem);
+  line-height: 0.98;
+  letter-spacing: -0.01em;
+}
+.duo > span { display: block; }
+.duo i { font-family: var(--italic); font-style: italic; font-size: 0.84em; letter-spacing: 0; }
+.gallery-hint { margin: 0.7rem 0 0; font-size: 0.95rem; }
+.for-narrow { display: none; }
+@media (max-width: 899px) {
+  .plaque h2.duo { font-size: clamp(1.6rem, 7vw, 2.2rem); line-height: 1.1; }
+  .duo > span { display: inline; }
+  .gallery-hint { margin-top: 0.3rem; font-size: 0.75rem; line-height: 1.35; }
+  .for-wide { display: none; }
+  .for-narrow { display: inline; }
+  p.for-narrow { display: block; }
+}
 
 /* ==========================================================================
    2 · GAMES — framed exhibits with parallax
    ========================================================================== */
 
-.games { padding: clamp(4rem, 10vh, 8rem) 0 2rem; scroll-margin-top: 0; }
+.games { padding: clamp(2rem, 6vh, 5rem) 0 1rem; scroll-margin-top: 0; }
 
-.exhibits-stage {
+/* One frame holds every project; the exhibits overlap in the same grid
+   cells and only the active one's label shows (js/exhibits.js). */
+.exhibits-stage { display: grid; margin: 0 auto; }
+.gallery-head { grid-column: 2; grid-row: 1; margin: 0; padding: 0; text-align: left; }
+.exhibit {
   display: grid;
-  gap: 3rem;
-  max-width: 1080px;
-  margin: 0 auto;
-  padding: 0 5vw;
+  grid-column: 1 / -1;
+  grid-row: 1 / 3;
+  grid-template-columns: subgrid;
+  grid-template-rows: subgrid;
+  pointer-events: none;
+  gap: 0;
 }
-
-.exhibit { display: grid; gap: 1.6rem; align-items: center; }
+.exhibit-media { grid-column: 1; grid-row: 1 / -1; display: flex; justify-content: center; align-items: center; }
+.exhibit-info { grid-column: 2; grid-row: 2; align-self: start; }
 
 .frame-box {
   position: relative;
@@ -399,9 +429,9 @@ svg[data-trace] { overflow: visible; }
   color: var(--ink-soft);
 }
 
-.ctas { list-style: none; margin: 1.1rem 0 0; padding: 0 0 0 0.4rem; display: grid; gap: 0.35rem; }
+.ctas { list-style: none; margin: 0.9rem 0 0; padding: 0 0.3rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.35rem 1rem; }
 .ctas a {
-  font-size: 1.15rem;
+  font-size: 1.05rem;
   display: inline-flex;
   gap: 0.35em;
   align-items: baseline;
@@ -410,57 +440,76 @@ svg[data-trace] { overflow: visible; }
 .ctas a span { display: inline-block; transition: transform 0.25s; }
 .ctas a:hover span, .ctas a:focus-visible span { transform: translateX(5px); }
 
-.exhibit-nav { display: none; }
 
-/* desktop: one sticky gallery, media scrolls through a single frame */
+.js .exhibit:not(:first-of-type) .frame-art { display: none; }
+.js .exhibit-info {
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 0.45s, transform 0.45s, visibility 0s 0.45s;
+  visibility: hidden;
+}
+.js .exhibit.is-active .exhibit-info {
+  opacity: 1;
+  transform: none;
+  visibility: visible;
+  transition: opacity 0.45s 0.1s, transform 0.45s 0.1s;
+  pointer-events: auto;
+}
+.exhibit.is-active .frame-window { pointer-events: auto; }
+html:not(.js) .exhibit { grid-row: auto; }
+
+/* previous / next buttons: there for the keyboard, shown when focused */
+.exhibit-nav {
+  grid-column: 2;
+  grid-row: 3;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.6rem;
+}
+.exhibit-nav:not(:focus-within) {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+.counter { margin: 0; font-family: var(--italic); font-style: italic; color: var(--ink-soft); min-width: 3.2em; text-align: center; }
+
+/* desktop: frame on the left; title, label and links on the right. The
+   media scrolls vertically through the frame. */
 @media (min-width: 900px) {
-  .js .exhibits-stage {
+  .exhibits-stage {
     height: 100vh;
     min-height: 560px;
     max-width: 1440px;
-    padding: 6vh 5vw 4vh;
-    grid-template-columns: minmax(0, 1fr) minmax(230px, 270px);
-    grid-template-rows: 1fr auto;
-    column-gap: clamp(28px, 4vw, 64px);
-    row-gap: 0;
-    align-items: center;
+    padding: 6vh 8vw 6vh 6vw;
+    grid-template-columns: minmax(0, 1fr) clamp(260px, 22vw, 310px);
+    grid-template-rows: auto auto auto;
+    column-gap: clamp(32px, 6.5vw, 100px);
+    align-content: center;
   }
-  .js .exhibit {
-    grid-row: 1;
-    grid-column: 1 / -1;
-    grid-template-columns: subgrid;
-    pointer-events: none;
-    gap: 0;
-  }
-  .js .exhibit-media { grid-column: 1; display: flex; justify-content: center; }
-  .js .frame-box { width: min(100%, calc((100vh - 18vh) * 929 / 613)); }
-  .js .exhibit:not(:first-of-type) .frame-art { display: none; }
+  .games { padding: 0; }
+  .gallery-head { margin-bottom: 0.9rem; }
+  .frame-box { width: min(100%, calc((100vh - 22vh) * 929 / 613)); }
   .js .media-pane { transform: translate3d(0, calc(var(--offset, 0) * 100%), 0); }
   .js .media-pane > * { transform: translate3d(0, calc(var(--offset, 0) * -14%), 0); }
-  .js .exhibit-info {
-    grid-column: 2;
-    opacity: 0;
-    transform: translateY(16px);
-    transition: opacity 0.45s, transform 0.45s, visibility 0s 0.45s;
-    visibility: hidden;
+}
+
+/* phones and tablets: title, frame, label, links stacked; the media slides
+   sideways through the frame */
+@media (max-width: 899px) {
+  .exhibits-stage {
+    max-width: 640px;
+    padding: 0 5vw;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto;
+    touch-action: pan-y;
   }
-  .js .exhibit.is-active .exhibit-info {
-    opacity: 1;
-    transform: none;
-    visibility: visible;
-    transition: opacity 0.45s 0.1s, transform 0.45s 0.1s;
-    pointer-events: auto;
-  }
-  .js .exhibit.is-active .frame-window { pointer-events: auto; }
-  .js .exhibit-nav {
-    grid-row: 2;
-    grid-column: 2;
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    padding-left: 0.2rem;
-  }
-  .counter { margin: 0; font-family: var(--italic); font-style: italic; color: var(--ink-soft); min-width: 3.2em; text-align: center; }
+  .gallery-head { grid-column: 1; text-align: center; margin-bottom: 1rem; }
+  .exhibit { grid-row: 2 / 4; }
+  .exhibit-media { grid-row: 1; }
+  .exhibit-info { grid-column: 1; grid-row: 2; margin-top: 1rem; }
+  .exhibit-nav { grid-column: 1; grid-row: 4; justify-content: center; }
+  .media-pane > * { inset: 0 -9%; width: 118%; height: 100%; }
+  .js .media-pane { transform: translate3d(calc(var(--offset, 0) * 100%), 0, 0); }
+  .js .media-pane > * { transform: translate3d(calc(var(--offset, 0) * -14%), 0, 0); }
 }
 
 /* ==========================================================================
@@ -470,20 +519,16 @@ svg[data-trace] { overflow: visible; }
 .papers { padding: clamp(4rem, 10vh, 8rem) 0 0; position: relative; }
 
 .library {
-  --k: 1.22;
-  --vase-w: clamp(230px, 24vw, 360px);
+  --k: 1.08; /* set to fit the page by js/library.js */
+  --vase-w: clamp(230px, 34vw, 600px);
   position: relative;
   z-index: 1;
   display: flex;
   align-items: flex-end;
-  justify-content: center;
-  max-width: 1600px;
-  margin: 0 auto;
-  padding: 0 3vw;
+  justify-content: flex-start;
+  margin: 0;
+  padding: 0 0 0 0.4vw;
 }
-@media (max-width: 1500px) { .library { --k: 1.08; } }
-@media (max-width: 1280px) { .library { --k: 0.94; } }
-@media (max-width: 1060px) { .library { --k: 0.8; } }
 
 .shelf {
   list-style: none;
@@ -592,9 +637,9 @@ a.spine:hover, button.spine:hover { color: var(--ink); }
   aspect-ratio: 0.6;
   position: relative;
   z-index: 2;
-  /* the bulb sits ~25% in from the canvas edge and its foot ~6% above the
-     canvas bottom: pull it in so it stands on the shelf, against the books */
-  margin: 0 0 calc(var(--vase-w) * -0.1) calc(var(--vase-w) * -0.25);
+  /* js/library.js sizes it and pulls it in so its body stands on the
+     shelf, right against the last book */
+  margin: 0 0 calc(var(--vase-w) * -0.02) calc(var(--vase-w) * -0.34);
 }
 .vase canvas { width: 100%; height: 100%; display: block; cursor: grab; touch-action: pan-y; }
 .vase canvas.grabbing { cursor: grabbing; }
@@ -656,30 +701,11 @@ a.spine:hover, button.spine:hover { color: var(--ink); }
    Tablet & mobile: reorganise, don't just shrink
    ========================================================================== */
 
-@media (max-width: 899px) {
-  /* the exhibits become a strip of frames, swiped side to side */
-  .exhibits-stage {
-    display: flex;
-    gap: 5vw;
-    max-width: none;
-    padding: 0 6vw 0.5rem;
-    overflow-x: auto;
-    overflow-y: hidden;
-    scroll-snap-type: x mandatory;
-    scroll-padding: 0 6vw;
-    overscroll-behavior-x: contain;
-    scrollbar-width: none;
-  }
-  .exhibits-stage::-webkit-scrollbar { display: none; }
-  .exhibit { flex: 0 0 min(86vw, 620px); scroll-snap-align: center; align-items: start; }
-  .exhibit-info { max-width: 34rem; }
-  .media-pane > * { inset: 0 -9%; width: 118%; height: 100%; }
-  .js .media-pane > * { transform: translate3d(calc(var(--par, 0) * -7.5%), 0, 0); will-change: transform; }
-}
-
 @media (max-width: 760px) {
+  /* the first screen: the title at the top, the hall standing at the bottom */
   .hall-stage {
     aspect-ratio: auto;
+    min-height: 100svh;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -697,17 +723,17 @@ a.spine:hover, button.spine:hover { color: var(--ink); }
     inset: auto;
     width: 100%;
     overflow: hidden;
-    margin-top: 0.6rem;
+    margin-top: auto;
   }
   /* the hall is drawn 1000 wide; show x ≈ 465–985 and crop the ceiling */
-  .hall { width: 192vw; height: auto; display: block; margin: -50vw 0 -4vw -89vw; }
+  .hall { width: 192vw; height: auto; display: block; margin: -21vw 0 0 -89vw; }
   .hall .sign { display: none; }
   .boil { filter: none; }
   .bubble { font-size: 13px; left: 4vw; top: 8vw; }
 
   /* the books stand in one row that is swiped sideways */
   .library {
-    --k: 0.9;
+    --k: 1.05;
     justify-content: flex-start;
     overflow-x: auto;
     overflow-y: hidden;
@@ -763,6 +789,22 @@ a.spine:hover, button.spine:hover { color: var(--ink); }
     max-width: none;
     line-height: 1.5;
   }
+}
+
+/* Phones and touch screens: no hover effects at all (taps still open the
+   book cards, and keyboard focus still shows everything) */
+@media (max-width: 760px), (hover: none) {
+  a:hover, .contact a:hover { color: inherit; }
+  .arrow:hover { color: inherit; transform: none; }
+  .byline a:hover:not(:focus-visible) { background-size: 0% 1px; }
+  .wayfinding a:hover { transform: none; }
+  .world-map:hover:not(:focus-visible):not(.is-coloured) .scribble { stroke-dashoffset: 1; }
+  .yt:hover:not(:focus-visible) img { filter: grayscale(0.35); transform: none; }
+  .yt:hover .yt-play { background: var(--paper-2); }
+  .ctas a:hover:not(:focus-visible) span { transform: none; }
+  .bookmark:hover { transform: none; }
+  .book:hover:not(:focus-within):not(.is-open) .book-card { opacity: 0; visibility: hidden; }
+  .portrait:hover { filter: grayscale(1) contrast(1.08) brightness(1.02); }
 }
 
 /* Reduced motion: keep everything usable, drop the movement */

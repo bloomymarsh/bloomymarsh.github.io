@@ -39,15 +39,17 @@ const hall = document.getElementById('hall');
 drawHall(hall);
 startVisitors(hall, { observeEl: hall });
 
-// item 8: speech bubble for the map (hover, keyboard focus, or tap)
+// item 8: speech bubble for the map (hover, keyboard focus, or click)
 const map = document.getElementById('world-map');
 const bubble = document.getElementById('map-bubble');
 const showBubble = (on) => { bubble.classList.toggle('is-visible', on); map.classList.toggle('is-coloured', on); };
 map.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && showBubble(true));
 map.addEventListener('pointerleave', (e) => e.pointerType === 'mouse' && showBubble(false));
-map.addEventListener('focus', () => showBubble(true));
+// phones get no hover effects, so a tap on the map does nothing there
+const phone = window.matchMedia('(max-width: 760px)');
+map.addEventListener('focus', () => !phone.matches && showBubble(true));
 map.addEventListener('blur', () => showBubble(false));
-map.addEventListener('click', () => showBubble(!bubble.classList.contains('is-visible')));
+map.addEventListener('click', () => !phone.matches && showBubble(!bubble.classList.contains('is-visible')));
 map.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showBubble(!bubble.classList.contains('is-visible')); } });
 
 /* lazy 3D: load three.js only when the display is about to be seen */

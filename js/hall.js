@@ -84,10 +84,10 @@ export function drawHall(svg) {
   // carried up to the ceiling.
   const sign = svgEl('g', { class: 'sign' }, art);
   const k = 207 / 288;
-  drawTrace(sign, 'sign', { seed: 61, map: (x, y) => [644.4 + x * k, 8 + y * k] });
+  drawTrace(sign, 'sign', { seed: 61, map: (x, y) => [644.4 + x * k, 58 + y * k] });
   const sp = makePen(sign, { seed: 62, amp: 0.4, step: 6 });
-  sp.line(732.6, -6, 732.6, 14);
-  sp.line(748.8, -6, 748.8, 14);
+  sp.line(732.6, 44, 732.6, 64);
+  sp.line(748.8, 44, 748.8, 64);
 }
 
 /* ------------------------------------------------------------------ */

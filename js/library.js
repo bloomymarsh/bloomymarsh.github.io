@@ -6,8 +6,9 @@
  * (js/traced.js). Seven carry real project titles, printed into a cleared
  * panel of the spine; eight are decorative.
  *
- * On wide screens the vase can be dragged along the shelf (or nudged with the
- * arrow keys). Pull it away and the books tip over under gravity until they
+ * At rest the vase stands right against the last book and holds the row
+ * upright. On wide screens it can be dragged along the shelf (or nudged with
+ * the arrow keys). Pull it away and the books tip over under gravity until they
  * rest against it, with a small bounce; push it back and it stands them up
  * again. Running the pointer along the spines jostles them like a hand
  * brushing past.
@@ -66,6 +67,43 @@ function initShelfPhysics(section) {
   const books = [...shelf.querySelectorAll('.book')];
   const spines = books.map((b) => b.querySelector('.spine'));
 
+  const library = section.querySelector('.library');
+  const bookW = books.map((b) => parseFloat(b.style.getPropertyValue('--w')) || 0);
+  const bookH = books.map((b) => parseFloat(b.style.getPropertyValue('--h')) || 0);
+  // where the vase's body is in its canvas (set by vase.js once it has
+  // loaded): left edge and height of its widest point, and its foot
+  const vaseFit = () => ({
+    edge: parseFloat(vase.dataset.edgeX) || 0.42,
+    contact: parseFloat(vase.dataset.edgeY) || 0.82,
+    foot: parseFloat(vase.dataset.footY) || 0.99,
+  });
+
+  /* tablets and wider: the shelf spans ~3/4 of the page, the vase stands right
+     against the last book, and the orchids reach out over the rest */
+  const fits = window.matchMedia('(min-width: 761px)'); // phones scroll the row instead
+  function fit() {
+    if (!fits.matches) {
+      library.style.removeProperty('--k');
+      library.style.marginTop = '';
+      vase.style.width = vase.style.height = vase.style.margin = '';
+      return;
+    }
+    const W = library.clientWidth;
+    const sumW = bookW.reduce((a, b) => a + b, 0);
+    const maxH = Math.max(...bookH);
+    const k = Math.min((W * 0.765 + 2 * (books.length - 1)) / sumW, (window.innerHeight * 0.72) / maxH);
+    library.style.setProperty('--k', k.toFixed(4));
+    const tall = maxH * k;
+    const vh = tall * 1.24, vw = Math.max(W * 0.34, vh * 0.8);
+    const f = vaseFit();
+    vase.style.width = `${vw.toFixed(1)}px`;
+    vase.style.height = `${vh.toFixed(1)}px`;
+    vase.style.margin = `0 0 ${(-(1 - f.foot) * vh).toFixed(1)}px ${(-f.edge * vw).toFixed(1)}px`;
+    // the orchids rise above the books: let them reach up beside the title
+    library.style.marginTop = `${(-(vh - tall) + 40).toFixed(1)}px`;
+  }
+  vase.addEventListener('vase-ready', () => relayout());
+
   let vx = 0; // vase offset from its resting place, px
   let lean = 0, leanVel = 0; // shared lean of the stack (clockwise), rad
   const touch = books.map(() => ({ a: 0, v: 0 })); // per-book jostle, rad
@@ -78,15 +116,14 @@ function initShelfPhysics(section) {
     const left = vis[0].offsetLeft;
     const adv = vis.map((b, i) => (i < vis.length - 1 ? vis[i + 1].offsetLeft - b.offsetLeft : b.offsetWidth));
     const lastBook = vis[vis.length - 1];
-    const vw = vase.offsetWidth;
+    const vw = vase.offsetWidth, vh = vase.offsetHeight, f = vaseFit();
     geo = {
       vis, left, adv,
       right: vis.map((b) => b.offsetLeft + b.offsetWidth),
-      // the body of the vase: its widest point is ~37% in from the canvas
-      // edge, ~30% of the canvas width above the shelf
-      vaseX: vase.offsetLeft - shelf.offsetLeft + vw * 0.37,
-      contactH: vw * 0.3,
-      maxSlide: Math.max(0, Math.min(vw * 1.1, 360)),
+      // the widest point of the vase's body, and its height above the shelf
+      vaseX: vase.offsetLeft - shelf.offsetLeft + vw * f.edge,
+      contactH: Math.max(20, vh * (f.foot - f.contact)),
+      maxSlide: Math.max(0, Math.min(vw * 0.8, 360)),
       lastH: lastBook.offsetHeight,
     };
   }
@@ -165,10 +202,7 @@ function initShelfPhysics(section) {
   /* ---- dragging the vase along the shelf ---- */
   let dragging = false, startX = 0, startVx = 0;
   const slide = (to) => {
-    const next = Math.max(0, Math.min(geo ? geo.maxSlide : 0, to));
-    const dx = next - vx;
-    vx = next;
-    if (dx) vase.dispatchEvent(new CustomEvent('vase-slide', { detail: { dx } }));
+    vx = Math.max(0, Math.min(geo ? geo.maxSlide : 0, to));
     wake();
   };
   vase.addEventListener('pointerdown', (e) => {
@@ -196,8 +230,9 @@ function initShelfPhysics(section) {
   /* ---- brushing past the spines ---- */
   books.forEach((b, i) => {
     let lastX = null;
+    const brushing = (e) => wide.matches && e.pointerType === 'mouse' && !motion.reduced;
     b.addEventListener('pointermove', (e) => {
-      if (motion.reduced) return;
+      if (!brushing(e)) return;
       const dx = lastX === null ? 0 : e.clientX - lastX;
       lastX = e.clientX;
       if (Math.abs(dx) < 0.5) return;
@@ -209,16 +244,17 @@ function initShelfPhysics(section) {
     });
     b.addEventListener('pointerenter', (e) => {
       lastX = e.clientX;
-      if (motion.reduced) return;
+      if (!brushing(e)) return;
       touch[i].v += (e.movementX >= 0 ? 1 : -1) * 0.6;
       wake();
     });
     b.addEventListener('pointerleave', () => { lastX = null; });
-    b.addEventListener('focusin', () => { if (!motion.reduced) { touch[i].v += 0.8; wake(); } });
+    b.addEventListener('focusin', () => { if (wide.matches && !motion.reduced) { touch[i].v += 0.8; wake(); } });
   });
 
   /* ---- layout changes ---- */
   function relayout() {
+    fit();
     books.forEach((b) => { b.style.transform = ''; });
     vase.style.transform = '';
     if (!wide.matches) {
@@ -233,8 +269,8 @@ function initShelfPhysics(section) {
   let rt = 0;
   window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(relayout, 120); });
   wide.addEventListener('change', relayout);
+  fits.addEventListener('change', relayout);
   document.fonts?.ready.then(relayout);
-  // start with the vase a hand's width out, so the books already rest on it
+  // at rest the vase stands against the last book and holds the row upright
   relayout();
-  if (geo) { vx = Math.min(18, geo.maxSlide); lean = restingLean(); paint(); }
 }
