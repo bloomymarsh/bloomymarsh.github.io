@@ -1,7 +1,7 @@
 /**
  * main.js — wires up the museum.
  */
-import { makePen, pathD, motion, startBoil } from './sketch.js';
+import { pathD, motion, startBoil } from './sketch.js';
 import { drawHall } from './hall.js';
 import { startVisitors } from './visitors.js';
 import { initExhibits } from './exhibits.js';
@@ -49,19 +49,6 @@ map.addEventListener('focus', () => showBubble(true));
 map.addEventListener('blur', () => showBubble(false));
 map.addEventListener('click', () => showBubble(!bubble.classList.contains('is-visible')));
 map.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showBubble(!bubble.classList.contains('is-visible')); } });
-
-// the specimen rod between the mount and the table (the table is an illustration)
-(function drawRod() {
-  const rod = document.querySelector('.specimen .rod');
-  const rp = makePen(rod, { seed: 82, amp: 0.25, step: 10 });
-  rp.line(8.5, 0, 8.6, 100);
-  rp.line(11.5, 0, 11.4, 100);
-  rp.shape([[3, 98], [17, 98]], {});
-})();
-
-// mobile: start the hall strip near the map
-const strip = document.querySelector('.hall-scroll');
-if (strip && strip.scrollWidth > strip.clientWidth) strip.scrollLeft = strip.scrollWidth * 0.24;
 
 /* lazy 3D: load three.js only when the display is about to be seen */
 function whenNear(el, fn) {

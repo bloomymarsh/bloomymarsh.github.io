@@ -457,6 +457,14 @@ const PATHS = [
   { from: 'left', pts: [[-130, 640], [560, 626, 3.5, -1], [1100, 640]] },
 ];
 
+// phones see only the right end of the hall (x ≈ 465–985): visitors come
+// out of the doorway, stroll back and forth in view and go back through it
+const MOBILE_PATHS = [
+  { from: 'door', pts: [DOOR, [760, 498], [905, 556, 4, 1], [570, 604, 3.5, -1], [620, 520], DOOR] },
+  { from: 'door', pts: [DOOR, [745, 480, 5, 1], [880, 606, 3, 1], [540, 622, 3.5, -1], [640, 500], DOOR] },
+  { from: 'door', pts: [DOOR, [600, 560, 4, -1], [930, 612, 3, 1], [720, 492], DOOR] },
+];
+
 const scaleAt = (y) => Math.min(0.98, Math.max(0.33, 0.34 + ((y - 466) / (648 - 466)) * 0.64));
 
 /* ------------------------------------------------------------------ */
@@ -509,7 +517,8 @@ export function startVisitors(svg, { observeEl }) {
     const idx = deck.findIndex((n) => !active.has(n));
     if (idx < 0) return;
     const name = deck.splice(idx, 1)[0];
-    const path = startAt?.path ?? PATHS[Math.floor(rand() * PATHS.length)];
+    const set = narrow() ? MOBILE_PATHS : PATHS;
+    const path = startAt?.path ?? set[Math.floor(rand() * set.length)];
     const el = build(name);
     const grp = {
       name, el, path, seg: startAt?.seg ?? 0, t: startAt?.t ?? 0, pause: startAt?.pause ?? 0,
@@ -572,8 +581,13 @@ export function startVisitors(svg, { observeEl }) {
   const stop = () => { running = false; cancelAnimationFrame(raf); };
 
   // opening scene: someone already admiring the back wall, someone at the map
-  spawn({ path: PATHS[3], seg: 1, t: 0, pause: motion.reduced ? 1e9 : 6 });
-  spawn({ path: PATHS[2], seg: 1, t: 0, pause: motion.reduced ? 1e9 : 3 });
+  if (narrow()) {
+    spawn({ path: MOBILE_PATHS[1], seg: 1, t: 0, pause: motion.reduced ? 1e9 : 5 });
+    spawn({ path: MOBILE_PATHS[2], seg: 1, t: 0, pause: motion.reduced ? 1e9 : 3 });
+  } else {
+    spawn({ path: PATHS[3], seg: 1, t: 0, pause: motion.reduced ? 1e9 : 6 });
+    spawn({ path: PATHS[2], seg: 1, t: 0, pause: motion.reduced ? 1e9 : 3 });
+  }
   groups.forEach(place);
   nextSpawn = performance.now() + 4000;
 

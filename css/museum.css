@@ -106,16 +106,13 @@ svg[data-trace] { overflow: visible; }
 
 .hall-stage {
   position: relative;
-  width: 100%;
-  max-width: min(1600px, 150vh);
-  margin: 0 auto;
+  width: 100%; /* the hall runs edge to edge */
   aspect-ratio: 1000 / 650;
   container-type: inline-size;
 }
 
 .hall-scroll { position: absolute; inset: 0; }
 .hall { display: block; width: 100%; height: 100%; overflow: visible; }
-.pan-hint { display: none; }
 
 .masthead {
   position: absolute;
@@ -160,10 +157,10 @@ svg[data-trace] { overflow: visible; }
   flex-direction: column;
   justify-content: center;
   gap: 0.15em;
-  font-size: clamp(11px, 1.45cqw, 22px);
+  font-size: clamp(10px, 1.2cqw, 20px);
   line-height: 1.15;
 }
-.wayfinding a { transition: color 0.2s, transform 0.2s; display: inline-block; }
+.wayfinding a { transition: color 0.2s, transform 0.2s; display: inline-block; white-space: nowrap; }
 .wayfinding a:hover { transform: translateX(3px); }
 
 /* item 8 — map */
@@ -217,13 +214,14 @@ svg[data-trace] { overflow: visible; }
 }
 .bubble.is-visible { opacity: 1; transform: translateY(0) rotate(-2deg); }
 
-/* item 7 — specimen display */
+/* item 7 — specimen display: a small table standing against the front wall,
+   its feet just in front of the skirting line */
 .specimen {
   position: absolute;
-  left: 1.5%;
-  width: 25%;
-  top: 46.5%;
-  bottom: 0;
+  left: 4.5%;
+  width: 18.5%;
+  top: 47%;
+  bottom: 7.4%;
   margin: 0;
   z-index: 2;
   display: flex;
@@ -273,16 +271,23 @@ svg[data-trace] { overflow: visible; }
   64% { transform: none; clip-path: inset(0 0 72% 0); }
   80% { transform: translate(-4px, 0); clip-path: none; }
 }
-.specimen-stage .rod {
+/* the projector's beam, rising from the table top to the hologram */
+.specimen-stage::before {
+  content: "";
   position: absolute;
-  left: calc(50% - 10px);
-  width: 20px;
-  top: 76%;
-  bottom: -2%;
-  overflow: visible;
+  left: 50%;
+  bottom: 0;
+  width: 44%;
+  height: 72%;
+  transform: translateX(-50%);
+  clip-path: polygon(42% 100%, 58% 100%, 100% 0, 0 0);
+  background: linear-gradient(to top, rgba(74, 134, 222, 0.34), rgba(74, 134, 222, 0.06) 70%, transparent);
+  pointer-events: none;
+  animation: beam 3.2s ease-in-out infinite;
 }
+@keyframes beam { 50% { opacity: 0.7; } }
 
-.table { width: 86%; height: auto; aspect-ratio: 259 / 172; display: block; margin-top: -1%; user-select: none; }
+.table { width: 76%; height: auto; aspect-ratio: 259 / 172; display: block; margin-top: -1%; user-select: none; }
 
 /* ==========================================================================
    Plaques (section titles)
@@ -652,10 +657,24 @@ a.spine:hover, button.spine:hover { color: var(--ink); }
    ========================================================================== */
 
 @media (max-width: 899px) {
-  .js .media-pane > * { transform: translate3d(0, calc(var(--par, 0) * -7%), 0); will-change: transform; }
-  .exhibits-stage { gap: 4.5rem; }
+  /* the exhibits become a strip of frames, swiped side to side */
+  .exhibits-stage {
+    display: flex;
+    gap: 5vw;
+    max-width: none;
+    padding: 0 6vw 0.5rem;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    scroll-padding: 0 6vw;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .exhibits-stage::-webkit-scrollbar { display: none; }
+  .exhibit { flex: 0 0 min(86vw, 620px); scroll-snap-align: center; align-items: start; }
   .exhibit-info { max-width: 34rem; }
-  .media-pane > * { inset: 0; height: 100%; }
+  .media-pane > * { inset: 0 -9%; width: 118%; height: 100%; }
+  .js .media-pane > * { transform: translate3d(calc(var(--par, 0) * -7.5%), 0, 0); will-change: transform; }
 }
 
 @media (max-width: 760px) {
@@ -670,80 +689,40 @@ a.spine:hover, button.spine:hover { color: var(--ink); }
   .title { font-size: clamp(30px, 9.5vw, 46px); }
   .byline { margin-top: 0.4rem; font-size: 0.95rem; }
 
-  .wayfinding {
-    left: auto;
-    top: auto;
-    width: auto;
-    height: auto;
-    flex-direction: row;
-    flex-direction: column;
-    justify-content: center;
-    gap: 0.2rem;
-    font-size: 1.02rem;
-    margin: 0.9rem 0 0.4rem;
-    width: min(88vw, 330px);
-    aspect-ratio: 288 / 138;
-    padding: 4% 6% 10% 47%;
-    position: relative;
-    isolation: isolate;
-  }
-  svg.board-art { display: block; position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; overflow: hidden;
-  }
-
-  .specimen {
-    position: relative;
-    inset: auto;
-    width: min(92vw, 420px);
-    height: min(118vw, 520px);
-    margin-top: 0.6rem;
-  }
-  .specimen-label { font-size: 15px; gap: 0.6rem; }
-  .specimen-stage { width: 100%; }
-
+  /* phones: one fixed view of the hall's far end — no panning, no sign,
+     no specimen table */
+  .wayfinding, .specimen { display: none; }
   .hall-scroll {
     position: relative;
     inset: auto;
     width: 100%;
+    overflow: hidden;
+    margin-top: 0.6rem;
+  }
+  /* the hall is drawn 1000 wide; show x ≈ 465–985 and crop the ceiling */
+  .hall { width: 192vw; height: auto; display: block; margin: -50vw 0 -4vw -89vw; }
+  .hall .sign { display: none; }
+  .boil { filter: none; }
+  .bubble { font-size: 13px; left: 4vw; top: 8vw; }
+
+  /* the books stand in one row that is swiped sideways */
+  .library {
+    --k: 0.9;
+    justify-content: flex-start;
     overflow-x: auto;
     overflow-y: hidden;
     overscroll-behavior-x: contain;
     scrollbar-width: none;
-    margin-top: 1rem;
+    padding: 40px 6vw 0;
   }
-  .hall-scroll::-webkit-scrollbar { display: none; }
-  /* the ceiling (where the sign hangs on desktop) is empty here: crop it */
-  .hall { width: 760px; height: auto; display: block; margin-top: -205px; }
-  .hall .sign { display: none; }
-  .boil { filter: none; }
-  .bubble { font-size: 13px; left: 300px; top: 14px; }
-  .pan-hint {
-    display: block;
-    position: sticky;
-    left: 0;
-    margin: -1.8rem 0 0.6rem 1rem;
-    width: max-content;
-    font-family: var(--italic);
-    font-style: italic;
-    font-size: 0.85rem;
-    color: var(--ink-soft);
-  }
-
-  .library {
-    --k: 0.62;
-    flex-direction: column;
-    align-items: center;
-    padding: 0 4vw;
-  }
+  .library::-webkit-scrollbar { display: none; }
   .shelf {
-    flex-wrap: wrap;
-    justify-content: center;
-    row-gap: 46px;
+    flex-wrap: nowrap;
     background-image: linear-gradient(var(--ink), var(--ink));
     background-size: 100% var(--ink-w);
     background-repeat: no-repeat;
     background-position: 0 100%;
   }
-  .book.deco:nth-of-type(n+9) { display: none; }
   /* On phones the card becomes a fixed note at the bottom of the screen,
      so it never pokes past the viewport edge. */
   .book-card,
@@ -759,15 +738,31 @@ a.spine:hover, button.spine:hover { color: var(--ink); }
     box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
   }
   .book:nth-child(n):is(:hover, :focus-within, .is-open) .book-card { transform: translate(-50%, 0); }
-  .vase { --vase-w: min(62vw, 240px); margin: 1rem auto 0; }
+  .vase { display: none; }
 
+  /* footer: About; then Contact beside the portrait, which stands on the
+     credits band; the credits close the page in white on black */
   .site-footer {
-    grid-template-columns: 1fr;
-    padding: 1.5rem 6vw 1.2rem;
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 1.5rem 6vw 0;
+    column-gap: 4vw;
     row-gap: 1.2rem;
     margin-top: 0;
   }
-  .portrait { position: relative; left: auto; display: block; height: 200px; margin: -150px auto 0; }
+  .about { grid-column: 1 / -1; grid-row: 1; }
+  .contact { grid-column: 1; grid-row: 2; align-self: end; padding-bottom: 1.4rem; }
+  .portrait { position: static; grid-column: 2; grid-row: 2; align-self: end; height: min(190px, 46vw); margin: 0 -2vw 0 0; }
+  .credits {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    margin: 0 -6vw;
+    padding: 1rem 6vw calc(1.1rem + env(safe-area-inset-bottom));
+    background: #111;
+    color: #fff;
+    opacity: 1;
+    max-width: none;
+    line-height: 1.5;
+  }
 }
 
 /* Reduced motion: keep everything usable, drop the movement */

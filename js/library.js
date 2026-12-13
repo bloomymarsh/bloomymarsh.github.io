@@ -82,10 +82,10 @@ function initShelfPhysics(section) {
     geo = {
       vis, left, adv,
       right: vis.map((b) => b.offsetLeft + b.offsetWidth),
-      // the bulb of the vase: its widest point is ~25% in from the canvas
-      // edge, ~23% of the canvas width above the shelf
-      vaseX: vase.offsetLeft - shelf.offsetLeft + vw * 0.25,
-      contactH: vw * 0.23,
+      // the body of the vase: its widest point is ~37% in from the canvas
+      // edge, ~30% of the canvas width above the shelf
+      vaseX: vase.offsetLeft - shelf.offsetLeft + vw * 0.37,
+      contactH: vw * 0.3,
       maxSlide: Math.max(0, Math.min(vw * 1.1, 360)),
       lastH: lastBook.offsetHeight,
     };

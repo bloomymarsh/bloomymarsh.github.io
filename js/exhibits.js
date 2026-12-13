@@ -3,9 +3,10 @@
  * (items 13–15). On wide screens one frame holds every project: scrolling
  * with the pointer over the frame slides the next project's media through it
  * (with a slower inner layer for parallax) while the museum label and CTAs
- * cross-fade; scrolling anywhere else scrolls the page. On small screens every
- * exhibit gets its own frame, the projects stack, and each frame's media
- * drifts with the scroll.
+ * cross-fade; scrolling down past the last project comes back to the first,
+ * and scrolling anywhere else scrolls the page. On small screens every
+ * exhibit gets its own frame in a strip that is swiped sideways, and each
+ * frame's media drifts as it slides past.
  */
 import { svgEl, makePen, rectPts, ellipsePts, motion } from './sketch.js';
 
@@ -50,25 +51,31 @@ export function initExhibits(section) {
   let pos = 0, target = 0, from = 0, t0 = 0, anim = 0, lockUntil = 0, wheelAcc = 0, wheelT = 0;
   const DUR = 720;
 
+  const mod = (k) => ((k % count) + count) % count;
+  // positions run on past the last exhibit (6 → back to 1), so each pane's
+  // offset is wrapped to the nearest copy: the first exhibit slides in below
+  // the last one rather than rewinding through all of them
   function paint(p) {
-    panes.forEach((pane, i) => pane.style.setProperty('--offset', (i - p).toFixed(4)));
+    panes.forEach((pane, i) => {
+      const off = mod(i - p + count / 2) - count / 2;
+      pane.style.setProperty('--offset', off.toFixed(4));
+    });
   }
   function tick(now) {
     const t = clamp01((now - t0) / DUR);
     pos = from + (target - from) * smooth(smooth(t));
     paint(pos);
-    anim = t < 1 ? requestAnimationFrame(tick) : 0;
+    if (t < 1) { anim = requestAnimationFrame(tick); return; }
+    anim = 0;
+    pos = target = mod(target); // settle back into 0…count-1
+    paint(pos);
   }
-  function goTo(k, { scroll = true } = {}) {
-    k = Math.max(0, Math.min(count - 1, k));
-    if (!desktop.matches) {
-      if (scroll) exhibits[k].scrollIntoView({ behavior: motion.reduced ? 'auto' : 'smooth', block: 'center' });
-      return;
-    }
+  function goTo(k) {
+    if (!desktop.matches) { slideTo(mod(k)); return; }
     if (k === target && anim) return;
     target = k;
-    setActive(k);
-    if (motion.reduced) { pos = k; paint(k); return; }
+    setActive(mod(k));
+    if (motion.reduced) { pos = target = mod(k); paint(pos); return; }
     from = pos; t0 = performance.now();
     if (!anim) anim = requestAnimationFrame(tick);
   }
@@ -81,9 +88,12 @@ export function initExhibits(section) {
     playVideos();
   }
 
+  // scrolling down past the last exhibit comes back round to the first;
+  // scrolling up from the first lets the page scroll on
+  const canStep = (dir) => !(dir < 0 && mod(target) === 0);
   function step(dir, e) {
+    if (!canStep(dir)) return false;
     const next = target + dir;
-    if (next < 0 || next > count - 1) return false; // let the page scroll on
     e.preventDefault();
     if (performance.now() < lockUntil) return true;
     lockUntil = performance.now() + DUR * 0.85;
@@ -95,8 +105,7 @@ export function initExhibits(section) {
     const d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
     const dir = Math.sign(d);
     if (!dir) return;
-    const next = target + dir;
-    if (next < 0 || next > count - 1) { wheelAcc = 0; return; }
+    if (!canStep(dir)) { wheelAcc = 0; return; }
     e.preventDefault();
     const now = performance.now();
     if (now - wheelT > 260) wheelAcc = 0; // a new gesture
@@ -113,25 +122,34 @@ export function initExhibits(section) {
   wrap.addEventListener('touchmove', (e) => {
     if (touchY === null) return;
     const dy = touchY - e.touches[0].clientY;
-    if (Math.abs(dy) < 40) { if (target + Math.sign(dy) >= 0 && target + Math.sign(dy) <= count - 1) e.preventDefault(); return; }
+    if (Math.abs(dy) < 40) { if (canStep(Math.sign(dy))) e.preventDefault(); return; }
     if (step(Math.sign(dy), e)) touchY = e.touches[0].clientY; else touchY = null;
   }, { passive: false });
 
-  /* mobile: every exhibit has its own frame; the media drifts inside it as
-     the page scrolls (parallax) */
+  /* mobile: every exhibit has its own frame, side by side in a strip that
+     is swiped sideways; each frame's media drifts the other way as it
+     slides (parallax) */
+  const stage = section.querySelector('.exhibits-stage');
   let praf = 0;
   function parallax() {
     praf = 0;
-    if (desktop.matches || motion.reduced) return;
-    const vh = window.innerHeight;
-    panes.forEach((pane) => {
+    if (desktop.matches) return;
+    const sr = stage.getBoundingClientRect();
+    const mid = sr.left + sr.width / 2;
+    let near = 0, best = Infinity;
+    panes.forEach((pane, i) => {
       const r = pane.getBoundingClientRect();
-      if (r.bottom < -50 || r.top > vh + 50) return;
-      const f = Math.max(-1, Math.min(1, (r.top + r.height / 2 - vh / 2) / (vh / 2 + r.height / 2)));
-      pane.style.setProperty('--par', f.toFixed(4));
+      const d = r.left + r.width / 2 - mid;
+      if (Math.abs(d) < best) { best = Math.abs(d); near = i; }
+      if (!motion.reduced) pane.style.setProperty('--par', Math.max(-1, Math.min(1, d / sr.width)).toFixed(4));
     });
+    if (counter) counter.textContent = String(near + 1);
   }
   const onScroll = () => { if (!praf) praf = requestAnimationFrame(parallax); };
+  function slideTo(k) {
+    const ex = exhibits[k];
+    stage.scrollTo({ left: ex.offsetLeft - (stage.clientWidth - ex.offsetWidth) / 2, behavior: motion.reduced ? 'auto' : 'smooth' });
+  }
 
   function playVideos() {
     videos.forEach((v, i) => {
@@ -168,7 +186,7 @@ export function initExhibits(section) {
     }
   }
   desktop.addEventListener('change', layoutMode);
-  window.addEventListener('scroll', onScroll, { passive: true });
+  stage.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', onScroll);
   layoutMode();
 
@@ -176,7 +194,7 @@ export function initExhibits(section) {
   section.querySelector('[data-exhibit-prev]')?.addEventListener('click', () => goTo(target - 1));
   section.querySelector('[data-exhibit-next]')?.addEventListener('click', () => goTo(target + 1));
   exhibits.forEach((ex, i) => ex.addEventListener('focusin', () => {
-    if (desktop.matches && i !== target) goTo(i, { scroll: false });
+    if (desktop.matches && i !== target) goTo(i);
   }));
 }
 

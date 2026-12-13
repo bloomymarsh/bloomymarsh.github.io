@@ -4,7 +4,8 @@
  *
  *  • Horizontal 360° rotation only (drag, touch, arrow keys). No vertical
  *    orbit, no zoom, and the camera never moves.
- *  • Grayscale by default; a warm orange duotone fades in on hover/focus.
+ *  • Grayscale by default (or a blue hologram, for the specimen heads); a
+ *    warm orange duotone fades in on hover/focus.
  *  • Renders only while on screen, the tab is visible and something moves.
  */
 import * as THREE from 'three';
@@ -26,6 +27,7 @@ export function tint(material, uniforms) {
     shader.uniforms.uSpot = uniforms.uSpot;
     shader.uniforms.uGlitch = uniforms.uGlitch;
     shader.uniforms.uTime = uniforms.uTime;
+    shader.uniforms.uHolo = uniforms.uHolo;
     shader.vertexShader = `varying vec3 vSpotPos;
 uniform float uGlitch;
 uniform float uTime;
@@ -52,6 +54,7 @@ uniform float uExposure;
 uniform float uSpot;
 uniform float uGlitch;
 uniform float uTime;
+uniform float uHolo;
 varying vec3 vSpotPos;
 float gRow(float n) { return fract(sin(n) * 43758.5453); }
 float spotHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
@@ -83,6 +86,17 @@ float spots(vec3 p) {
       vec3 ink = vec3(g) * vec3(1.0, 0.985, 0.96);
       vec3 warm = mix(vec3(0.09, 0.03, 0.0), vec3(1.0, 0.6, 0.18), smoothstep(0.0, 0.85, g));
       gl_FragColor.rgb = mix(ink, warm, uHover);
+      if (uHolo > 0.5) {
+        // hologram: a see-through projection in cold blue — bright rims,
+        // fine scanlines, a slow sweep band and a faint flicker
+        float fres = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 1.7);
+        float scan = 0.62 + 0.38 * step(0.5, fract(gl_FragCoord.y / 3.0));
+        float sweep = smoothstep(0.86, 1.0, fract(gl_FragCoord.y / 260.0 + uTime * 0.28));
+        float flick = 0.93 + 0.07 * sin(uTime * 41.0) * sin(uTime * 13.0);
+        vec3 holo = mix(vec3(0.05, 0.22, 0.52), vec3(0.42, 0.74, 1.0), clamp(g * 0.9 + fres * 0.6, 0.0, 1.0));
+        gl_FragColor.rgb = mix(holo + sweep * 0.25, warm, uHover);
+        gl_FragColor.a = clamp((0.34 + g * 0.3 + fres * 0.7 + sweep * 0.3) * scan * flick, 0.0, 1.0) * mix(1.0, 1.25, uHover);
+      }
       if (uGlitch > 0.001) {
         float tick = floor(uTime * 22.0);
         float row = floor(gl_FragCoord.y / mix(3.0, 14.0, gRow(tick)));
@@ -96,12 +110,13 @@ float spots(vec3 p) {
       }`,
     );
   };
-  material.customProgramCacheKey = () => 'museum-gothic-spots-glitch';
+  material.customProgramCacheKey = () => 'museum-gothic-spots-glitch-holo';
+  if (uniforms.uHolo.value) { material.transparent = true; material.depthWrite = true; }
   material.needsUpdate = true;
   return material;
 }
 
-export function createViewer(canvas, { cameraPos = [0, 0.6, 2.6], target = [0, 0.4, 0], fov = 30, autoSpin = 0.18, hoverEl = canvas, spotScale = 60, canRotate = () => true } = {}) {
+export function createViewer(canvas, { cameraPos = [0, 0.6, 2.6], target = [0, 0.4, 0], fov = 30, autoSpin = 0.18, hoverEl = canvas, spotScale = 60, canRotate = () => true, holo = false } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setClearColor(0x000000, 0);
@@ -121,7 +136,7 @@ export function createViewer(canvas, { cameraPos = [0, 0.6, 2.6], target = [0, 0
 
   const turntable = new THREE.Group();
   scene.add(turntable);
-  const uniforms = { uHover: { value: 0 }, uExposure: { value: 1 }, uSpot: { value: spotScale }, uGlitch: { value: 0 }, uTime: { value: 0 } };
+  const uniforms = { uHover: { value: 0 }, uExposure: { value: 1 }, uSpot: { value: spotScale }, uGlitch: { value: 0 }, uTime: { value: 0 }, uHolo: { value: holo ? 1 : 0 } };
 
   const state = { yaw: 0, vel: 0, hover: 0, hoverTarget: 0, lastInput: -1e9, dragging: false, visible: false, running: false };
   const tickers = new Set();

@@ -1,7 +1,7 @@
 /**
  * specimen.js — the interactive animal-head display on the table (item 7).
  * Rhino → Tiger → Ram, each a head-only model prepared by
- * tools/process-models.mjs, mounted on a rod like a natural-history specimen.
+ * tools/process-models.mjs, projected as holograms above the display table.
  */
 import { createViewer, tint, THREE } from './three-kit.js';
 import { motion } from './sketch.js';
@@ -21,7 +21,7 @@ export function initSpecimen(root) {
   const title = root.querySelector('[data-specimen-title]');
   const species = root.querySelector('[data-specimen-species]');
   const status = root.querySelector('[data-specimen-status]');
-  const viewer = createViewer(canvas, { cameraPos: [0, 0.62, 2.7], target: [0, 0.46, 0], fov: 27, hoverEl: stage });
+  const viewer = createViewer(canvas, { cameraPos: [0, 0.62, 2.7], target: [0, 0.5, 0], fov: 23, hoverEl: stage, holo: true });
   const loader = new GLTFLoader();
   const cache = new Map();
   const pivot = new THREE.Group();

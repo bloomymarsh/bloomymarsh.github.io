@@ -5,6 +5,7 @@
   "description": "Offline asset pipeline and checks for the static site. The site itself has no build step.",
   "scripts": {
     "models": "node process-models.mjs",
+    "vase": "node process-vase.mjs",
     "map": "node build-map.mjs ../js/data/world.js",
     "lint": "cd .. && eslint js tools",
     "test": "node check-site.mjs"
@@ -12,6 +13,8 @@
   "devDependencies": {
     "@gltf-transform/core": "^4.5.1",
     "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "meshoptimizer": "^1.2.0",
     "sharp": "^0.35.6",
     "three": "^0.170.0",
     "topojson-client": "^3.1.0",
