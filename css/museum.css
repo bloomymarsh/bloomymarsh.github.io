@@ -7,6 +7,9 @@
 @font-face { font-family: "Noe Display"; src: url("../assets/fonts/Noe-Display-Bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
 @font-face { font-family: "Noe Display"; src: url("../assets/fonts/Noe-Display-Regular-Italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
 @font-face { font-family: "Noe Text"; src: url("../assets/fonts/Noe-Text-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+/* Noe Text has no arrows: borrow Noe Display's (→ ← ↑ ↓), so they never fall
+   back to a system or emoji arrow */
+@font-face { font-family: "Noe Text"; src: url("../assets/fonts/Noe-Display-Bold.woff2") format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+2190-2193; }
 
 :root {
   --paper: #f4f3ef;
@@ -111,7 +114,11 @@ svg[data-trace] { overflow: visible; }
   container-type: inline-size;
 }
 
-.hall-scroll { position: absolute; inset: 0; }
+.hall-scroll { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+/* the hall's ink lies over the specimen table (visitors walk in front of
+   it); only the map takes the pointer */
+.hall { pointer-events: none; }
+.hall .world-map { pointer-events: auto; }
 .hall { display: block; width: 100%; height: 100%; overflow: visible; }
 
 .masthead {
@@ -219,12 +226,12 @@ svg[data-trace] { overflow: visible; }
    its feet just in front of the skirting line */
 .specimen {
   position: absolute;
-  left: 4.6%;
-  width: 18%;
-  top: 33.4%;
-  bottom: 0.6%;
+  left: 6.3%;
+  width: 15%;
+  top: 54%;
+  bottom: 6.1%;
   margin: 0;
-  z-index: 2;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -233,7 +240,7 @@ svg[data-trace] { overflow: visible; }
   display: flex;
   align-items: center;
   gap: 0.5cqw;
-  font-size: clamp(12px, 1.45cqw, 21px);
+  font-size: clamp(9px, 0.86cqw, 15px);
 }
 .label-card {
   width: 8.6em;
@@ -288,7 +295,7 @@ svg[data-trace] { overflow: visible; }
 }
 @keyframes beam { 50% { opacity: 0.7; } }
 
-.table { width: 75%; height: auto; aspect-ratio: 259 / 172; display: block; margin-top: -1%; user-select: none; }
+.table { width: 65%; height: auto; aspect-ratio: 259 / 172; display: block; margin-top: -1%; user-select: none; }
 
 /* ==========================================================================
    Plaques (section titles)
@@ -310,7 +317,7 @@ svg[data-trace] { overflow: visible; }
   letter-spacing: -0.01em;
 }
 .duo > span { display: block; }
-.duo i { font-family: var(--italic); font-style: italic; font-size: 0.84em; letter-spacing: 0; }
+.duo i.of { font-family: "Amperzand", var(--italic); font-style: normal; font-size: 0.8em; letter-spacing: 0; }
 .gallery-hint { margin: 0.7rem 0 0; font-size: 0.95rem; }
 .for-narrow { display: none; }
 @media (max-width: 899px) {
@@ -583,21 +590,6 @@ html:not(.js) .exhibit { grid-row: auto; }
 
 a.spine:hover, button.spine:hover { color: var(--ink); }
 
-.bookmark {
-  position: absolute;
-  top: -30px;
-  right: 14%;
-  z-index: 2;
-  writing-mode: vertical-rl;
-  font-size: 10px;
-  letter-spacing: 0.06em;
-  padding: 6px 3px 12px;
-  background: var(--accent);
-  color: #fff;
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 7px), 0 100%);
-  transition: transform 0.28s cubic-bezier(.3, 1.4, .5, 1);
-}
-.bookmark:hover { color: #fff; transform: translateY(-4px); }
 
 .book-card {
   position: absolute;
@@ -703,15 +695,23 @@ a.spine:hover, button.spine:hover { color: var(--ink); }
 
 @media (max-width: 760px) {
   /* the first screen: the title at the top, the hall standing at the bottom */
+  /* the first screen: the title waits a third of the way down on a lower
+     layer; scrolling slides the hall up over it while it stays still */
   .hall-stage {
     aspect-ratio: auto;
-    min-height: 100svh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
+    display: block;
     container-type: normal;
   }
-  .masthead { position: static; transform: none; padding: 2.2rem 1rem 0.4rem; width: auto; }
+  .masthead {
+    position: sticky;
+    top: 31svh;
+    margin-top: 31svh;
+    transform: none;
+    left: auto;
+    padding: 0 1rem 0.6rem;
+    width: auto;
+    z-index: 1;
+  }
   .title { font-size: clamp(30px, 9.5vw, 46px); }
   .byline { margin-top: 0.4rem; font-size: 0.95rem; }
 
@@ -721,14 +721,14 @@ a.spine:hover, button.spine:hover { color: var(--ink); }
   .hall-scroll {
     position: relative;
     inset: auto;
+    z-index: 2;
     width: 100%;
     overflow: hidden;
-    margin-top: auto;
+    background: var(--paper);
   }
   /* the hall is drawn 1000 wide; show x ≈ 465–985 and crop the ceiling */
   .hall { width: 192vw; height: auto; display: block; margin: -21vw 0 0 -89vw; }
   .hall .sign { display: none; }
-  .boil { filter: none; }
   .bubble { font-size: 13px; left: 4vw; top: 8vw; }
 
   /* the books stand in one row that is swiped sideways */
@@ -777,7 +777,7 @@ a.spine:hover, button.spine:hover { color: var(--ink); }
   }
   .about { grid-column: 1 / -1; grid-row: 1; }
   .contact { grid-column: 1; grid-row: 2; align-self: end; padding-bottom: 1.4rem; }
-  .portrait { position: static; grid-column: 2; grid-row: 2; align-self: end; height: min(190px, 46vw); margin: 0 -2vw 0 0; }
+  .portrait { position: static; grid-column: 2; grid-row: 2; align-self: end; height: min(190px, 46vw); margin: 0 -2vw -1.2rem 0; } /* stands on the credits band */
   .credits {
     grid-column: 1 / -1;
     grid-row: 3;
@@ -802,7 +802,6 @@ a.spine:hover, button.spine:hover { color: var(--ink); }
   .yt:hover:not(:focus-visible) img { filter: grayscale(0.35); transform: none; }
   .yt:hover .yt-play { background: var(--paper-2); }
   .ctas a:hover:not(:focus-visible) span { transform: none; }
-  .bookmark:hover { transform: none; }
   .book:hover:not(:focus-within):not(.is-open) .book-card { opacity: 0; visibility: hidden; }
   .portrait:hover { filter: grayscale(1) contrast(1.08) brightness(1.02); }
 }

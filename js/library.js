@@ -94,7 +94,7 @@ function initShelfPhysics(section) {
     const k = Math.min((W * 0.765 + 2 * (books.length - 1)) / sumW, (window.innerHeight * 0.72) / maxH);
     library.style.setProperty('--k', k.toFixed(4));
     const tall = maxH * k;
-    const vh = tall * 1.24, vw = Math.max(W * 0.34, vh * 0.8);
+    const vh = tall * 1.45, vw = Math.max(W * 0.34, vh * 0.78);
     const f = vaseFit();
     vase.style.width = `${vw.toFixed(1)}px`;
     vase.style.height = `${vh.toFixed(1)}px`;

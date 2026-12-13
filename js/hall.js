@@ -121,16 +121,34 @@ function drawMap(svg, art, L) {
     pathLength: '1',
   }, mask);
 
-  const colour = svgEl('g', { class: 'map-colour', mask: `url(#${maskId})` }, g);
+  // everything stays inside the map's paper (islands north of 80°N don't
+  // spill over the frame)
+  const clipId = 'map-clip';
+  const clip = svgEl('clipPath', { id: clipId }, g);
+  svgEl('path', { d: mp.d([[0, 0], [1000, 0], [1000, 500], [0, 500]], { closed: true, amp: 0 }) }, clip);
+
+  const colour = svgEl('g', { class: 'map-colour', mask: `url(#${maskId})`, 'clip-path': `url(#${clipId})` }, g);
   svgEl('path', { d: mp.d([[0, 0], [1000, 0], [1000, 500], [0, 500]], { closed: true, amp: 0.3 }), fill: 'url(#crayon-blue)', class: 'crayon' }, colour);
 
-  const outlines = svgEl('g', { class: 'map-lines' }, g);
+  const outlines = svgEl('g', { class: 'map-lines', 'clip-path': `url(#${clipId})` }, g);
   for (const ring of WORLD) {
     const pts = [];
     for (let i = 0; i < ring.length; i += 2) pts.push([ring[i], ring[i + 1]]);
-    const d = mp.d(pts, { closed: true });
-    svgEl('path', { d, fill: 'url(#crayon-green)', class: 'crayon' }, colour);
-    svgEl('path', { d, class: 'ink thin', fill: 'none' }, outlines);
+    // a coastline that crosses the date line jumps from one side of the map
+    // to the other: split it there, so no line runs across the map
+    const chains = [];
+    let cur = [];
+    pts.forEach((q, i) => {
+      const prev = pts[(i - 1 + pts.length) % pts.length];
+      if (cur.length && Math.abs(q[0] - prev[0]) > 500) { chains.push(cur); cur = []; }
+      cur.push(q);
+    });
+    if (chains.length && Math.abs(pts[0][0] - pts.at(-1)[0]) <= 500) chains[0] = cur.concat(chains[0]); else chains.push(cur);
+    const whole = chains.length === 1;
+    for (const c of chains) {
+      svgEl('path', { d: mp.d(c, { closed: true }), fill: 'url(#crayon-green)', class: 'crayon' }, colour);
+      svgEl('path', { d: mp.d(c, { closed: whole }), class: 'ink thin', fill: 'none' }, outlines);
+    }
   }
   // equator & a tiny compass rose
   const cx = 70, cy = 410;

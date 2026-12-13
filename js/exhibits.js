@@ -101,7 +101,10 @@ export function initExhibits(section) {
     return true;
   }
   wrap.addEventListener('wheel', (e) => {
-    if (!desktop.matches || e.ctrlKey || !overFrame(e.clientX, e.clientY)) return;
+    if (e.ctrlKey) return;
+    // phones and tablets: only a sideways (trackpad) scroll changes project
+    if (!desktop.matches && Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+    if (desktop.matches && !overFrame(e.clientX, e.clientY)) return;
     const d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
     const dir = Math.sign(d);
     if (!dir) return;
@@ -114,13 +117,18 @@ export function initExhibits(section) {
     if (Math.abs(wheelAcc) >= 50) { wheelAcc = 0; step(dir, e); }
   }, { passive: false });
 
-  // touch: vertical swipes over the frame on desktop-sized screens, sideways
-  // swipes over the frame or its label on smaller ones (the page still
-  // scrolls vertically there: the stage is touch-action: pan-y)
+  // touch: vertical swipes over the frame on desktop-sized screens. On
+  // smaller ones a sideways swipe over the frame or its label drags the
+  // media with the finger and, on release, moves to the next or previous
+  // project; a mostly vertical swipe is left to scroll the page (the stage
+  // is touch-action: pan-y).
   let touch = null;
+  const frameW = () => frameBox.getBoundingClientRect().width || 1;
   wrap.addEventListener('touchstart', (e) => {
+    if (e.touches.length > 1) { touch = null; return; }
     const t = e.touches[0];
-    touch = !desktop.matches || overFrame(t.clientX, t.clientY) ? { x: t.clientX, y: t.clientY } : null;
+    touch = !desktop.matches || overFrame(t.clientX, t.clientY)
+      ? { x: t.clientX, y: t.clientY, axis: null, dx: 0 } : null;
   }, { passive: true });
   wrap.addEventListener('touchmove', (e) => {
     if (!touch) return;
@@ -129,12 +137,34 @@ export function initExhibits(section) {
       const dy = touch.y - t.clientY;
       if (Math.abs(dy) < 40) { if (canStep(Math.sign(dy))) e.preventDefault(); return; }
       if (step(Math.sign(dy), e)) touch = { x: t.clientX, y: t.clientY }; else touch = null;
-    } else {
-      const dx = touch.x - t.clientX, dy = touch.y - t.clientY;
-      if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 12) { touch = null; return; } // a page scroll
-      if (Math.abs(dx) >= 40) { step(Math.sign(dx)); touch = null; }
+      return;
     }
+    const dx = touch.x - t.clientX, dy = touch.y - t.clientY;
+    if (!touch.axis) {
+      if (Math.hypot(dx, dy) < 8) return;
+      touch.axis = Math.abs(dx) >= Math.abs(dy) * 0.7 ? 'x' : 'y';
+    }
+    if (touch.axis !== 'x') return; // a page scroll
+    if (e.cancelable) e.preventDefault();
+    touch.dx = dx;
+    if (!anim && !motion.reduced) paint(pos + Math.max(-0.9, Math.min(0.9, dx / frameW())));
   }, { passive: false });
+  const endTouch = () => {
+    if (!touch || desktop.matches || touch.axis !== 'x') { touch = null; return; }
+    const { dx } = touch;
+    touch = null;
+    if (Math.abs(dx) >= Math.min(40, frameW() * 0.12)) {
+      lockUntil = 0;
+      if (!anim && !motion.reduced) pos += Math.max(-0.9, Math.min(0.9, dx / frameW())); // carry on from the drag
+      step(Math.sign(dx));
+    } else if (!anim) {
+      // too short: slide back
+      from = pos + dx / frameW(); t0 = performance.now(); target = pos;
+      if (!motion.reduced) anim = requestAnimationFrame(tick); else paint(pos);
+    }
+  };
+  wrap.addEventListener('touchend', endTouch);
+  wrap.addEventListener('touchcancel', endTouch);
 
   function playVideos() {
     videos.forEach((v, i) => {

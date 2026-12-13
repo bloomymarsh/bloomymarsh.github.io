@@ -11,12 +11,13 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const VASE_H = 0.95; // display units
 const SPRAY_H = 1.35;
+const ROSE_FRONT = Math.PI * 1.25; // yaw that faces the vase's rose to the viewer
 
 export function initVase(root) {
   const canvas = root.querySelector('canvas');
   // the vase never turns; on wide screens it slides along the shelf when
   // dragged (library.js)
-  const viewer = createViewer(canvas, { cameraPos: [0.1, 1.06, 3.35], target: [0.1, 1.06, 0], fov: 36, autoSpin: 0, hoverEl: root, spotScale: 48, canRotate: () => false, trueHover: true });
+  const viewer = createViewer(canvas, { cameraPos: [0.1, 1.16, 3.6], target: [0.1, 1.16, 0], fov: 36, autoSpin: 0, hoverEl: root, spotScale: 48, canRotate: () => false, trueHover: true });
   const loader = new GLTFLoader();
   const group = new THREE.Group();
   viewer.turntable.add(group);
@@ -41,10 +42,15 @@ export function initVase(root) {
     box = new THREE.Box3().setFromObject(vase);
     const c = box.getCenter(new THREE.Vector3());
     vase.position.set(-c.x, -box.min.y, -c.z);
-    group.add(vase);
-    const mouth = new THREE.Vector3(0, VASE_H * 0.86, 0);
+    // turn the moulded rose to the front
+    const stand = new THREE.Group();
+    stand.add(vase);
+    stand.rotation.y = ROSE_FRONT;
+    group.add(stand);
+    const mouth = new THREE.Vector3(0, VASE_H - 0.01, 0);
 
-    /* ---- orchid sprays: the lowest point of the stem goes into the mouth ---- */
+    /* ---- orchid sprays: the foot of each stem stands on the rim, so the
+       bare stalk rises out of the vase before the first blossom ---- */
     const spray = prep(f.scene);
     let fb = new THREE.Box3().setFromObject(spray);
     const fs = SPRAY_H / (fb.max.y - fb.min.y);
@@ -61,12 +67,12 @@ export function initVase(root) {
       }
     });
     // [yaw, height, lean to the right, depth]: every spray shows its blossoms
-    [[0, 0, 0.16, 0.05], [-0.6, -0.1, 0.02, -0.06], [0.4, -0.05, 0.3, -0.02]].forEach(([yaw, dy, lean, dz], i) => {
+    [[0, 0, 0.16, 0.04], [-0.6, -0.02, 0.02, -0.04], [0.4, -0.01, 0.3, 0]].forEach(([yaw, dy, lean, dz], i) => {
       const holder = new THREE.Group();
       const s = i ? spray.clone() : spray;
       s.position.copy(foot).multiplyScalar(-1);
       holder.add(s);
-      holder.position.copy(mouth).add(new THREE.Vector3(0, dy - 0.25, dz));
+      holder.position.copy(mouth).add(new THREE.Vector3(0, dy, dz));
       holder.rotation.set(0, yaw, -lean, 'ZYX');
       holder.scale.setScalar(1 - i * 0.12);
       group.add(holder);
