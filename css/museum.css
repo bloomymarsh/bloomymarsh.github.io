@@ -308,7 +308,7 @@ svg[data-trace] { overflow: visible; }
 .plaque h2 { margin: 0.1rem 0 0; font-family: var(--display); font-weight: 700; font-size: clamp(1.8rem, 3.2vw, 2.6rem); line-height: 1.1; }
 .papers .plaque { margin-bottom: 1.2rem; }
 /* the book row only scrolls sideways on phones */
-@media (min-width: 761px) { .papers p.gallery-hint { display: none; } }
+
 
 /* "Gallery of Play", "Library of Curiosity": plain serif with an italic
    "of", on one line */
@@ -509,12 +509,20 @@ html:not(.js) .exhibit { grid-row: auto; }
   .games { padding: 0; height: 145vh; }
   .exhibits { position: sticky; top: 0; }
   .gallery-head { grid-column: 2; grid-row: 1; align-self: end; text-align: center; margin-bottom: 9vh; }
-  .gallery-head .gallery-hint { font-size: 1.05rem; white-space: nowrap; }
+  .gallery-head .gallery-hint { font-size: 1rem; text-wrap: balance; }
   .exhibit-info { translate: 0 calc(var(--cover, 0) * var(--lift, 0px) * -1); }
   .frame-box { width: min(100%, calc((100vh - 22vh) * 929 / 613)); }
-  .js .media-pane { transform: translate3d(0, calc(var(--offset, 0) * 100%), 0); }
-  .js .media-pane > * { transform: translate3d(0, calc(var(--offset, 0) * -14%), 0); }
+  .exhibits-stage { touch-action: pan-y; }
 }
+/* every screen: the media slides sideways through the frame, dragged by a
+   finger or the mouse */
+.media-pane > * { inset: 0 -9%; width: 118%; height: 100%; }
+.js .media-pane { transform: translate3d(calc(var(--offset, 0) * 100%), 0, 0); }
+.js .media-pane > * { transform: translate3d(calc(var(--offset, 0) * -14%), 0, 0); }
+.js .frame-box { cursor: grab; }
+.js .frame-box:active { cursor: grabbing; }
+.gallery-head { transition: opacity 0.25s ease; }
+.gallery-head.is-gone { opacity: 0; }
 
 /* phones and tablets: title, frame, label, links stacked; the media slides
    sideways through the frame */
@@ -526,14 +534,14 @@ html:not(.js) .exhibit { grid-row: auto; }
     grid-template-rows: auto auto auto auto;
     touch-action: pan-y;
   }
-  .gallery-head { grid-column: 1; grid-row: 1; text-align: center; position: sticky; top: 12vh; margin-bottom: 1rem; }
+  /* the title sits near the top of the screen so the frame, label, links
+     and hint all fit below it; the frame then slides over it */
+  .games { padding-top: 0; min-height: 100svh; }
+  .gallery-head { grid-column: 1; grid-row: 1; text-align: center; position: sticky; top: 0.6rem; margin: 0.6rem 0 0.4rem; }
   .exhibit { grid-row: 2 / 4; }
   .exhibit-media { grid-row: 1; }
-  .exhibit-info { grid-column: 1; grid-row: 2; margin-top: 1rem; }
+  .exhibit-info { grid-column: 1; grid-row: 2; margin-top: 0.6rem; }
   .exhibit-nav { grid-column: 1; grid-row: 4; justify-content: center; }
-  .media-pane > * { inset: 0 -9%; width: 118%; height: 100%; }
-  .js .media-pane { transform: translate3d(calc(var(--offset, 0) * 100%), 0, 0); }
-  .js .media-pane > * { transform: translate3d(calc(var(--offset, 0) * -14%), 0, 0); }
 }
 
 /* ==========================================================================
@@ -657,6 +665,13 @@ a.spine:hover, button.spine:hover { color: var(--ink); }
   .vase canvas { touch-action: none; }
   .vase.is-dragging canvas { cursor: grabbing; }
 }
+/* tidying the shelf: a lifted book rides above the others */
+.book { cursor: grab; touch-action: pan-x pan-y; }
+.book.is-leaning { z-index: 3; } /* over the vase's canvas where it rests on it */
+.book.is-held { z-index: 6; cursor: grabbing; }
+.book.is-held .spine { filter: drop-shadow(0 8px 6px rgba(0, 0, 0, 0.12)); }
+.book.is-held .book-card { display: none; }
+.shelf .spine { -webkit-user-drag: none; user-select: none; -webkit-touch-callout: none; }
 
 /* ==========================================================================
    Footer
@@ -776,6 +791,11 @@ a.spine:hover, button.spine:hover { color: var(--ink); }
     padding: 40px 6vw 0;
   }
   .library::-webkit-scrollbar { display: none; }
+  /* one screen: the title at the top, the books standing at the bottom,
+     with room above them to lift a book out */
+  .papers { min-height: 100svh; display: flex; flex-direction: column; justify-content: space-between; padding-top: 1rem; }
+  .papers > .plaque { top: 1rem; }
+  .library { padding-top: 120px; }
   .shelf {
     flex-wrap: nowrap;
     background-image: linear-gradient(var(--ink), var(--ink));

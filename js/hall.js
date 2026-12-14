@@ -258,11 +258,41 @@ function drawWindow(svg, art, L) {
   // butterflies fly through here
   garden = { map: (u, v) => L(win.x + u * win.w, win.y + v * win.h), layer: svgEl('g', { class: 'butterflies' }, view) };
 
-  // glazing bars over the view
-  const bars = { cls: 'ink' };
-  mp.shape([[0, 0.3], [1, 0.3]], bars);
-  mp.shape([[1 / 3, 0], [1 / 3, 1]], bars);
-  mp.shape([[2 / 3, 0], [2 / 3, 1]], bars);
+  // the awning outside, seen from below: a striped canvas hood with a
+  // scalloped valance, held out on two arms from the wall
+  const AW = 0.15;
+  const sc = [[1.02, 0]];
+  for (let k = 0; k <= 12; k++) {
+    const u = 1.02 - k * 0.085;
+    sc.push([u, AW], [u - 0.0425, AW + 0.045]);
+  }
+  sc.push([-0.02, AW], [-0.02, 0]);
+  vp.shape(sc, { closed: true, fill: '#fbfaf6', cls: 'crayon' });
+  vp.shape(sc, { closed: true });
+  for (let k = 0; k <= 12; k++) {
+    const u = 1.02 - k * 0.085;
+    vp.shape([[0.5 + (u - 0.5) * 0.82, 0], [u, AW]], thin);
+    if (k % 2 === 0 && k < 12) {
+      // every other stripe is shaded with a few strokes
+      for (let j = 1; j <= 3; j++) {
+        const t = j / 4;
+        vp.shape([[0.5 + (u - t * 0.085 - 0.5) * 0.82, 0.01], [u - t * 0.085, AW - 0.006]], { cls: 'ink faint' });
+      }
+    }
+  }
+  vp.shape([[-0.02, AW], [1.02, AW]], thin);
+  // the arms that hold it out
+  vp.shape([[0.02, 0.36], [0.1, AW + 0.03]], thin);
+  vp.shape([[0.98, 0.36], [0.9, AW + 0.03]], thin);
+
+  // glazing bars over the view: solid muntins, a transom and two mullions
+  const bw = 7 / win.w, bh = 7 / win.h;
+  const solid = { closed: true, fill: '#f7f6f1' };
+  mp.shape([[0, 0.3 - bh / 2], [1, 0.3 - bh / 2], [1, 0.3 + bh / 2], [0, 0.3 + bh / 2]], solid);
+  for (const u of [1 / 3, 2 / 3]) {
+    mp.shape([[u - bw / 2, 0], [u + bw / 2, 0], [u + bw / 2, 0.3 - bh / 2], [u - bw / 2, 0.3 - bh / 2]], solid);
+    mp.shape([[u - bw / 2, 0.3 + bh / 2], [u + bw / 2, 0.3 + bh / 2], [u + bw / 2, 1], [u - bw / 2, 1]], solid);
+  }
   mp.shape(box, { closed: true });
   // reflections on the glass
   mp.shape([[0.05, 0.25], [0.12, 0.08]], { cls: 'ink faint' });

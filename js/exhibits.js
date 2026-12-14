@@ -1,11 +1,9 @@
 /**
  * exhibits.js — Section 2: six game projects shown through one ornate frame
- * (items 13–15). On wide screens one frame holds every project: scrolling
- * with the pointer over the frame slides the next project's media through it
- * (with a slower inner layer for parallax) while the museum label and CTAs
- * cross-fade; scrolling down past the last project comes back to the first,
- * and scrolling anywhere else scrolls the page. On small screens
- * the frame works the same way, swiped sideways instead.
+ * (items 13–15). One frame holds every project: swiping or dragging it
+ * sideways slides the next project's media through it (with a slower inner
+ * layer for parallax) while the museum label and CTAs cross-fade; past the
+ * last project it comes back round to the first.
  */
 import { svgEl, makePen, rectPts, ellipsePts, motion } from './sketch.js';
 
@@ -35,9 +33,8 @@ export function initExhibits(section) {
   });
 
   /* ---- state ---- */
-  // One frame holds every project, on every screen. Over the frame, a
-  // vertical scroll (desktop) or a sideways swipe (phones and tablets)
-  // slides the next project's media through it — with a slower inner layer
+  // One frame holds every project, on every screen. A sideways swipe or
+  // drag slides the next project's media through it — with a slower inner layer
   // for parallax — while its museum label cross-fades. Past the last project
   // it comes back round to the first.
   let active = -1, inView = false;
@@ -88,29 +85,26 @@ export function initExhibits(section) {
     playVideos();
   }
 
-  // Desktop: scrolling up from the first project lets the page scroll on, so
-  // the frame never traps the page. Sideways swipes don't scroll the page, so
-  // on phones the projects wrap both ways.
-  const canStep = (dir) => !desktop.matches || !(dir < 0 && mod(target) === 0);
+  // a sideways swipe, drag or trackpad scroll changes project on every
+  // screen; the projects wrap round both ways
   function step(dir, e) {
-    if (!canStep(dir)) return false;
     e?.preventDefault();
     if (performance.now() < lockUntil) return true;
     lockUntil = performance.now() + DUR * 0.85;
     goTo(target + dir);
     return true;
   }
-  /* desktop: while the stage holds still, the label rises over the title;
-     only then does scrolling over the frame change the project */
+  /* desktop: while the stage holds still, the label rises over the title
+     until it hides it */
   const stage = section.querySelector('.exhibits-stage');
-  const headTitle = section.querySelector('.gallery-head h2');
+  const head = section.querySelector('.gallery-head');
   const info0 = exhibits[0].querySelector('.exhibit-info');
   let cover = 1, lift = 0;
   function measureLift() {
     if (!desktop.matches) { stage.style.removeProperty('--lift'); lift = 0; return; }
     const applied = cover * lift;
-    const t = headTitle.getBoundingClientRect();
-    lift = Math.max(0, info0.getBoundingClientRect().top + applied - (t.top + t.height * 0.55));
+    const t = head.getBoundingClientRect();
+    lift = Math.max(0, info0.getBoundingClientRect().top + applied - (t.top - 14));
     stage.style.setProperty('--lift', `${lift.toFixed(1)}px`);
   }
   function updateCover() {
@@ -119,22 +113,26 @@ export function initExhibits(section) {
     cover = extra > 0 ? Math.max(0, Math.min(1, -section.getBoundingClientRect().top / extra)) : 1;
     stage.style.setProperty('--cover', cover.toFixed(4));
   }
-  window.addEventListener('scroll', updateCover, { passive: true });
-  window.addEventListener('resize', () => { measureLift(); updateCover(); });
-  desktop.addEventListener('change', () => { measureLift(); updateCover(); });
-  document.fonts?.ready.then(() => { measureLift(); updateCover(); });
-  measureLift(); updateCover();
+  /* phones: once the frame has slid over the title, the title goes */
+  const frame0 = exhibits[0].querySelector('.frame-box');
+  function updateHead() {
+    if (desktop.matches) { head.classList.remove('is-gone'); return; }
+    const covered = frame0.getBoundingClientRect().top <= head.getBoundingClientRect().top + 2;
+    head.classList.toggle('is-gone', covered);
+  }
+  const onScroll = () => { updateCover(); updateHead(); };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', () => { measureLift(); onScroll(); });
+  desktop.addEventListener('change', () => { measureLift(); onScroll(); });
+  document.fonts?.ready.then(() => { measureLift(); onScroll(); });
+  measureLift(); onScroll();
 
+  // trackpads: a sideways scroll over the stage changes project; an
+  // up-and-down one scrolls the page
   wrap.addEventListener('wheel', (e) => {
-    if (e.ctrlKey) return;
-    if (desktop.matches && cover < 0.999) return; // the page scrolls on first
-    // phones and tablets: only a sideways (trackpad) scroll changes project
-    if (!desktop.matches && Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
-    if (desktop.matches && !overFrame(e.clientX, e.clientY)) return;
-    const d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
-    const dir = Math.sign(d);
+    if (e.ctrlKey || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+    const d = e.deltaX, dir = Math.sign(d);
     if (!dir) return;
-    if (!canStep(dir)) { wheelAcc = 0; return; }
     e.preventDefault();
     const now = performance.now();
     if (now - wheelT > 260) wheelAcc = 0; // a new gesture
@@ -143,54 +141,61 @@ export function initExhibits(section) {
     if (Math.abs(wheelAcc) >= 50) { wheelAcc = 0; step(dir, e); }
   }, { passive: false });
 
-  // touch: vertical swipes over the frame on desktop-sized screens. On
-  // smaller ones a sideways swipe over the frame or its label drags the
-  // media with the finger and, on release, moves to the next or previous
+  // a sideways swipe (touch) or drag (mouse) over the frame or its label
+  // pulls the media with it and, on release, moves to the next or previous
   // project; a mostly vertical swipe is left to scroll the page (the stage
-  // is touch-action: pan-y).
-  let touch = null;
+  // is touch-action: pan-y)
+  let drag = null, dragged = false;
   const frameW = () => frameBox.getBoundingClientRect().width || 1;
-  wrap.addEventListener('touchstart', (e) => {
-    if (e.touches.length > 1) { touch = null; return; }
-    const t = e.touches[0];
-    touch = !desktop.matches || (cover >= 0.999 && overFrame(t.clientX, t.clientY))
-      ? { x: t.clientX, y: t.clientY, axis: null, dx: 0 } : null;
-  }, { passive: true });
-  wrap.addEventListener('touchmove', (e) => {
-    if (!touch) return;
-    const t = e.touches[0];
-    if (desktop.matches) {
-      const dy = touch.y - t.clientY;
-      if (Math.abs(dy) < 40) { if (canStep(Math.sign(dy))) e.preventDefault(); return; }
-      if (step(Math.sign(dy), e)) touch = { x: t.clientX, y: t.clientY }; else touch = null;
-      return;
-    }
-    const dx = touch.x - t.clientX, dy = touch.y - t.clientY;
-    if (!touch.axis) {
+  const pull = (dx) => Math.max(-0.9, Math.min(0.9, dx / frameW()));
+  function dragStart(x, y) { drag = { x, y, axis: null, dx: 0 }; }
+  function dragMove(x, y, e) {
+    if (!drag) return;
+    const dx = drag.x - x, dy = drag.y - y;
+    if (!drag.axis) {
       if (Math.hypot(dx, dy) < 8) return;
-      touch.axis = Math.abs(dx) >= Math.abs(dy) * 0.7 ? 'x' : 'y';
+      drag.axis = Math.abs(dx) >= Math.abs(dy) * 0.7 ? 'x' : 'y';
     }
-    if (touch.axis !== 'x') return; // a page scroll
+    if (drag.axis !== 'x') return; // a page scroll
     if (e.cancelable) e.preventDefault();
-    touch.dx = dx;
-    if (!anim && !motion.reduced) paint(pos + Math.max(-0.9, Math.min(0.9, dx / frameW())));
-  }, { passive: false });
-  const endTouch = () => {
-    if (!touch || desktop.matches || touch.axis !== 'x') { touch = null; return; }
-    const { dx } = touch;
-    touch = null;
+    drag.dx = dx;
+    if (!anim && !motion.reduced) paint(pos + pull(dx));
+  }
+  function dragEnd() {
+    if (!drag || drag.axis !== 'x') { drag = null; return; }
+    const { dx } = drag;
+    drag = null;
+    dragged = true;
     if (Math.abs(dx) >= Math.min(40, frameW() * 0.12)) {
       lockUntil = 0;
-      if (!anim && !motion.reduced) pos += Math.max(-0.9, Math.min(0.9, dx / frameW())); // carry on from the drag
+      if (!anim && !motion.reduced) pos += pull(dx); // carry on from the drag
       step(Math.sign(dx));
     } else if (!anim) {
       // too short: slide back
-      from = pos + dx / frameW(); t0 = performance.now(); target = pos;
+      from = pos + pull(dx); t0 = performance.now(); target = pos;
       if (!motion.reduced) anim = requestAnimationFrame(tick); else paint(pos);
     }
-  };
-  wrap.addEventListener('touchend', endTouch);
-  wrap.addEventListener('touchcancel', endTouch);
+  }
+  wrap.addEventListener('touchstart', (e) => {
+    if (e.touches.length > 1) { drag = null; return; }
+    dragStart(e.touches[0].clientX, e.touches[0].clientY);
+  }, { passive: true });
+  wrap.addEventListener('touchmove', (e) => dragMove(e.touches[0].clientX, e.touches[0].clientY, e), { passive: false });
+  wrap.addEventListener('touchend', dragEnd);
+  wrap.addEventListener('touchcancel', dragEnd);
+  // mouse: drag the frame itself (the label's links stay clickable)
+  wrap.addEventListener('mousedown', (e) => {
+    if (e.button !== 0 || !overFrame(e.clientX, e.clientY)) return;
+    e.preventDefault(); // no image drag or text selection
+    dragged = false;
+    dragStart(e.clientX, e.clientY);
+    const move = (ev) => dragMove(ev.clientX, ev.clientY, ev);
+    const up = () => { window.removeEventListener('mousemove', move); dragEnd(); };
+    window.addEventListener('mousemove', move);
+    window.addEventListener('mouseup', up, { once: true });
+  });
+  // a drag that ends on a link is not a click
+  wrap.addEventListener('click', (e) => { if (dragged) { e.preventDefault(); dragged = false; } }, true);
 
   function playVideos() {
     videos.forEach((v, i) => {
