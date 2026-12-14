@@ -192,13 +192,13 @@ export const motion = {
  * Only runs while a boiling element is on screen and motion is allowed.
  */
 export function startBoil() {
-  const turb = document.getElementById('boil-noise');
-  if (!turb) return;
+  const turbs = ['boil-noise', 'boil-noise-text'].map((id) => document.getElementById(id)).filter(Boolean);
+  if (!turbs.length) return;
   const visible = new Set();
   let timer = null, seed = 1;
   const tick = () => {
     seed = (seed % 4) + 1;
-    turb.setAttribute('seed', seed);
+    turbs.forEach((t) => t.setAttribute('seed', seed));
   };
   const update = () => {
     const on = visible.size > 0 && !motion.reduced && !document.hidden;
@@ -209,7 +209,7 @@ export function startBoil() {
     for (const e of entries) e.isIntersecting ? visible.add(e.target) : visible.delete(e.target);
     update();
   });
-  document.querySelectorAll('.boil').forEach((el) => io.observe(el));
+  document.querySelectorAll('.boil, .boil-text').forEach((el) => io.observe(el));
   document.addEventListener('visibilitychange', update);
   motion.query.addEventListener?.('change', update);
 }

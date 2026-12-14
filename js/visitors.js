@@ -444,25 +444,53 @@ const CAST = {
 /* Paths through the hall: [x, y, pauseSeconds?, faceWhilePaused?]      */
 /* ------------------------------------------------------------------ */
 
-const DOOR = [686, 471];
-const PATHS = [
-  { from: 'door', pts: [DOOR, [760, 498], [905, 556, 4, 1], [1090, 591]] },
-  { from: 'right', pts: [[1090, 600], [700, 591, 3, -1], [430, 586, 4, -1], [-130, 602]] },
-  { from: 'left', pts: [[-130, 602], [440, 572, 4.5, -1], [600, 512], DOOR] },
-  { from: 'door', pts: [DOOR, [745, 480, 5, 1], [820, 492, 2.5, 1], [1090, 584]] },
-  { from: 'right', pts: [[1090, 582], [900, 552, 3.5, 1], [700, 480], DOOR] },
-  { from: 'left', pts: [[-130, 608], [560, 600, 3.5, -1], [1100, 608]] },
+// Visitors move round the hall the way people visit a museum: in at the
+// doorway (or from either side), from one picture to the next along a wall,
+// on to the next wall, then out. The stops are listed in walking order round
+// the room: [x, y, face] — where to stand, and which way to face the work.
+const DOOR = [686, 472]; // the threshold
+const CORRIDOR = [688, 452]; // a few steps beyond it, out of sight
+const EDGES = { left: [-130, 604], right: [1090, 596] };
+const STOPS = [
+  [728, 488, 1], // back wall: the house and the boat
+  [790, 492, 1], // back wall: the hills and the small chapel
+  [890, 512, 1], // right wall: the tall chapel window
+  [930, 538, 1], // right wall: the woman in a hijab
+  [975, 566, -1], // right wall: the vase and the T. rex
+  [236, 600, -1], // the specimen table
+  [430, 576, -1], // the garden window
+  [560, 538, -1], // the oval portraits
+  [610, 516, -1], // the tree
 ];
+const MOBILE_X = [470, 975]; // phones see only this stretch of the hall
 
-// phones see only the right end of the hall (x ≈ 465–985): visitors come
-// out of the doorway, stroll back and forth in view and go back through it
-const MOBILE_PATHS = [
-  { from: 'door', pts: [DOOR, [760, 498], [905, 556, 4, 1], [570, 586, 3.5, -1], [620, 520], DOOR] },
-  { from: 'door', pts: [DOOR, [745, 480, 5, 1], [880, 588, 3, 1], [540, 597, 3.5, -1], [640, 500], DOOR] },
-  { from: 'door', pts: [DOOR, [600, 560, 4, -1], [930, 591, 3, 1], [720, 492], DOOR] },
-];
+/** A visit: a run of neighbouring stops, entered and left by the nearest way. */
+function makeRoute(rand, narrow) {
+  const stops = narrow ? STOPS.filter(([x]) => x >= MOBILE_X[0] && x <= MOBILE_X[1]) : STOPS;
+  const n = Math.min(stops.length, 2 + Math.floor(rand() * 3));
+  const start = Math.floor(rand() * (stops.length - n + 1));
+  let run = stops.slice(start, start + n).filter((_, i) => i === 0 || rand() > 0.2);
+  if (rand() < 0.4) run = run.reverse();
+  const near = ([x, y]) => {
+    const ways = narrow ? { door: DOOR, right: EDGES.right } : { door: DOOR, ...EDGES };
+    let best = 'door', d = Infinity;
+    for (const [k, p] of Object.entries(ways)) {
+      const dd = Math.hypot(p[0] - x, (p[1] - y) * 3) * (k === 'door' ? 0.8 : 1);
+      if (dd < d) { d = dd; best = k; }
+    }
+    return best;
+  };
+  const way = (k, out) => (k === 'door' ? (out ? [[DOOR[0], DOOR[1] + 14], DOOR, CORRIDOR] : [CORRIDOR, DOOR, [DOOR[0] + 4, DOOR[1] + 14]]) : [EDGES[k]]);
+  const pts = way(near(run[0]), false).map((p) => [...p]);
+  for (const [x, y, face] of run) {
+    pts.push([x + (rand() - 0.5) * 16, y + (rand() - 0.5) * 6, 2.5 + rand() * 4, face]);
+  }
+  pts.push(...way(near(run.at(-1)), true).map((p) => [...p]));
+  return { pts };
+}
 
-const scaleAt = (y) => Math.min(0.9, Math.max(0.33, 0.34 + ((y - 466) / (610 - 466)) * 0.56));
+// smaller further back, down to the corridor beyond the doorway
+const scaleAt = (y) => Math.min(0.9, Math.max(0.24, 0.34 + ((y - 466) / (610 - 466)) * 0.56));
 
 /* ------------------------------------------------------------------ */
 /* Runtime                                                              */
@@ -514,12 +542,15 @@ export function startVisitors(svg, { observeEl }) {
     const idx = deck.findIndex((n) => !active.has(n));
     if (idx < 0) return;
     const name = deck.splice(idx, 1)[0];
-    const set = narrow() ? MOBILE_PATHS : PATHS;
-    const path = startAt?.path ?? set[Math.floor(rand() * set.length)];
+    const path = startAt?.path ?? makeRoute(rand, narrow());
+    // the wrapper carries the doorway clip (in hall coordinates); the group
+    // inside it carries the walking transform
+    const wrap = svgEl('g', { class: 'visitor-wrap' }, layer);
     const el = build(name);
+    wrap.appendChild(el);
     const grp = {
-      name, el, path, seg: startAt?.seg ?? 0, t: startAt?.t ?? 0, pause: startAt?.pause ?? 0,
-      speed: CAST[name].speed * (0.9 + rand() * 0.2), weight: CAST[name].weight ?? 1, face: 1, fade: startAt ? 1 : 0,
+      name, el, wrap, path, seg: startAt?.seg ?? 0, t: startAt?.t ?? 0, pause: startAt?.pause ?? 0,
+      speed: CAST[name].speed * (0.9 + rand() * 0.2), weight: CAST[name].weight ?? 1, face: 1,
     };
     groups.push(grp);
     place(grp);
@@ -533,9 +564,12 @@ export function startVisitors(svg, { observeEl }) {
     else if (b[0] !== a[0]) grp.face = Math.sign(b[0] - a[0]);
     grp.y = y;
     grp.el.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(s * grp.face).toFixed(3)} ${s.toFixed(3)})`);
-    // fade in/out at the doorway
-    const nearDoor = Math.hypot(x - DOOR[0], y - DOOR[1]);
-    grp.el.style.opacity = Math.min(1, nearDoor / 22).toFixed(2);
+    // beyond the threshold, seen only through the doorway
+    const inside = y < DOOR[1] + 0.5;
+    if (inside !== grp.inside) {
+      grp.inside = inside;
+      if (inside) grp.wrap.setAttribute('clip-path', 'url(#door-clip)'); else grp.wrap.removeAttribute('clip-path');
+    }
     grp.el.classList.toggle('paused', grp.pause > 0);
   }
 
@@ -558,7 +592,7 @@ export function startVisitors(svg, { observeEl }) {
         continue;
       }
       const a = g.path.pts[g.seg], b = g.path.pts[g.seg + 1];
-      if (!b) { g.el.remove(); groups.splice(i, 1); continue; }
+      if (!b) { g.wrap.remove(); groups.splice(i, 1); continue; }
       const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
       const s = scaleAt(a[1] + (b[1] - a[1]) * g.t);
       g.t += (dt * 30 * g.speed * s) / len;
@@ -571,19 +605,17 @@ export function startVisitors(svg, { observeEl }) {
     }
     // painter's order: further back first
     const sorted = [...groups].sort((a, b) => a.y - b.y);
-    sorted.forEach((g, i) => { if (layer.children[i] !== g.el) layer.appendChild(g.el); });
+    sorted.forEach((g, i) => { if (layer.children[i] !== g.wrap) layer.appendChild(g.wrap); });
   }
 
   const play = () => { if (!running && !motion.reduced) { running = true; last = 0; raf = requestAnimationFrame(step); } };
   const stop = () => { running = false; cancelAnimationFrame(raf); };
 
-  // opening scene: someone already admiring the back wall, someone at the map
-  if (narrow()) {
-    spawn({ path: MOBILE_PATHS[1], seg: 1, t: 0, pause: motion.reduced ? 1e9 : 5 });
-    spawn({ path: MOBILE_PATHS[2], seg: 1, t: 0, pause: motion.reduced ? 1e9 : 3 });
-  } else {
-    spawn({ path: PATHS[3], seg: 1, t: 0, pause: motion.reduced ? 1e9 : 6 });
-    spawn({ path: PATHS[2], seg: 1, t: 0, pause: motion.reduced ? 1e9 : 3 });
+  // opening scene: two visits already under way, each paused at a picture
+  for (let k = 0; k < 2; k++) {
+    const path = makeRoute(rand, narrow());
+    const seg = path.pts.findIndex((p) => p[2]);
+    spawn({ path, seg, t: 0, pause: motion.reduced ? 1e9 : 3 + k * 3 });
   }
   groups.forEach(place);
   nextSpawn = performance.now() + 4000;

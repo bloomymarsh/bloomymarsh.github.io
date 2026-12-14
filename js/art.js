@@ -205,5 +205,43 @@ export function drawArt(pen, kind, { x, y, w, h }) {
       pen.shape([[X(0.08), Y(0.84)], [X(0.92), Y(0.84)]], o);
       break;
     }
+    case 'hijab': {
+      // a woman in a hijab: the face framed by the scarf, which drapes over
+      // the shoulders, with a fold and a pin
+      pen.shape(ellipsePts(X(0.5), Y(0.43), w * 0.13, h * 0.16, 22), { ...o, closed: true });
+      pen.shape([[X(0.37), Y(0.62)], [X(0.31), Y(0.45)], [X(0.33), Y(0.24)], [X(0.5), Y(0.13)], [X(0.67), Y(0.24)], [X(0.69), Y(0.45)], [X(0.63), Y(0.62)]], o);
+      pen.shape([[X(0.37), Y(0.62)], [X(0.22), Y(0.74)], [X(0.12), Y(0.98)]], o);
+      pen.shape([[X(0.63), Y(0.62)], [X(0.8), Y(0.72)], [X(0.9), Y(0.98)]], o);
+      pen.shape([[X(0.4), Y(0.6)], [X(0.5), Y(0.66)], [X(0.62), Y(0.6)]], o);
+      pen.shape([[X(0.62), Y(0.64)], [X(0.52), Y(0.8)], [X(0.46), Y(0.98)]], o);
+      pen.shape(ellipsePts(X(0.66), Y(0.6), S * 0.02, S * 0.02, 8), { ...o, closed: true });
+      break;
+    }
+    case 'trex': {
+      // a T. rex skeleton on its stand, facing left
+      const P = (pts) => pts.map(([a, b]) => [X(a), Y(b)]);
+      pen.shape(P([[0.06, 0.31], [0.1, 0.22], [0.2, 0.19], [0.3, 0.25], [0.31, 0.33], [0.22, 0.35], [0.08, 0.35]]), { ...o, closed: true });
+      pen.shape(ellipsePts(X(0.21), Y(0.26), S * 0.025, S * 0.022, 10), { ...o, closed: true });
+      pen.shape(P([[0.08, 0.38], [0.18, 0.41], [0.28, 0.38]]), o);
+      const teeth = [];
+      for (let i = 0; i <= 8; i++) teeth.push([0.08 + i * 0.022, i % 2 ? 0.355 : 0.372]);
+      pen.shape(P(teeth), o);
+      const spine = [[0.3, 0.3], [0.38, 0.37], [0.47, 0.35], [0.58, 0.33], [0.68, 0.36], [0.8, 0.42], [0.95, 0.52]];
+      pen.shape(P(spine), o);
+      for (let i = 0; i < 13; i++) {
+        const t = 0.33 + i * 0.05, yy = t < 0.7 ? 0.35 - Math.sin((t - 0.33) * 8) * 0.012 : 0.36 + (t - 0.68) * 0.58;
+        pen.shape(P([[t, yy - 0.025], [t + 0.004, yy + 0.02]]), o);
+      }
+      for (const [rx, ry] of [[0.42, 0.53], [0.47, 0.56], [0.52, 0.56], [0.57, 0.53]]) {
+        pen.shape(P([[rx + 0.01, 0.35], [rx - 0.03, ry - 0.08], [rx, ry]]), o);
+      }
+      pen.shape(P([[0.6, 0.36], [0.67, 0.4], [0.7, 0.5], [0.62, 0.48]]), { ...o, closed: true });
+      pen.shape(P([[0.64, 0.45], [0.57, 0.62], [0.6, 0.82], [0.52, 0.85]]), o);
+      pen.shape(P([[0.68, 0.46], [0.7, 0.63], [0.67, 0.82], [0.75, 0.85]]), o);
+      pen.shape(P([[0.42, 0.46], [0.45, 0.52], [0.42, 0.55]]), o);
+      pen.shape(P([[0.63, 0.5], [0.63, 0.9]]), o);
+      pen.shape(P([[0.48, 0.9], [0.8, 0.9]]), o);
+      break;
+    }
   }
 }

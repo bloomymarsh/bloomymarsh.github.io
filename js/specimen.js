@@ -8,9 +8,9 @@ import { motion } from './sketch.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 export const ANIMALS = [
-  { id: 'rhino', file: 'assets/models/rhino.glb', label: 'My Origin', species: 'Southern white rhinoceros', yaw: -0.75, size: 1.0, exposure: 1.55 },
-  { id: 'tiger', file: 'assets/models/tiger.glb', label: 'My Shio', species: 'White tiger', yaw: -0.45, size: 1.0, exposure: 0.95 },
-  { id: 'ram', file: 'assets/models/ram.glb', label: 'My Zodiac', species: 'Woolly ram', yaw: -0.55, size: 0.92, exposure: 1.2 },
+  { id: 'rhino', file: 'assets/models/rhino.glb', label: 'Origin', species: 'Southern white rhinoceros', yaw: -0.75, size: 1.0, exposure: 1.55 },
+  { id: 'tiger', file: 'assets/models/tiger.glb', label: 'Shio', species: 'White tiger', yaw: -0.45, size: 1.0, exposure: 0.95 },
+  { id: 'ram', file: 'assets/models/ram.glb', label: 'Zodiac', species: 'Woolly ram', yaw: -0.55, size: 0.92, exposure: 1.2 },
 ];
 
 const SPOTS = 24; // speckle cells per display unit

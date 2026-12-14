@@ -92,15 +92,20 @@ float spots(vec3 p) {
       // on hover: an orange duotone, or (uTrue) the model's own colours
       gl_FragColor.rgb = mix(ink, mix(warm, trueCol, uTrue), uHover);
       if (uHolo > 0.5) {
-        // hologram: a see-through projection in grey ink — dark rims,
-        // fine scanlines, a slow sweep band and a faint flicker
+        // hologram: a dark, grainy projection in grey ink, mostly solid —
+        // dark rims, fine scanlines, film grain, a slow sweep band and a
+        // faint flicker
         float fres = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 1.7);
-        float scan = 0.62 + 0.38 * step(0.5, fract(gl_FragCoord.y / 3.0));
-        float sweep = smoothstep(0.86, 1.0, fract(gl_FragCoord.y / 260.0 + uTime * 0.28));
-        float flick = 0.93 + 0.07 * sin(uTime * 41.0) * sin(uTime * 13.0);
-        vec3 holo = vec3(mix(0.06, 0.62, clamp(g * 1.05 - fres * 0.35, 0.0, 1.0)));
-        gl_FragColor.rgb = mix(holo + sweep * 0.2, warm, uHover);
-        gl_FragColor.a = clamp((0.42 + (1.0 - g) * 0.22 + fres * 0.55 + sweep * 0.25) * scan * flick, 0.0, 1.0) * mix(1.0, 1.25, uHover);
+        float scan = 0.84 + 0.16 * step(0.5, fract(gl_FragCoord.y / 3.0));
+        float sweep = smoothstep(0.9, 1.0, fract(gl_FragCoord.y / 260.0 + uTime * 0.28));
+        float flick = 0.96 + 0.04 * sin(uTime * 41.0) * sin(uTime * 13.0);
+        float grain = gRow(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233)) + floor(uTime * 12.0) * 3.1) - 0.5;
+        float hg = clamp(g * 0.95 - fres * 0.4 + grain * 0.22, 0.0, 1.0);
+        vec3 holo = vec3(mix(0.02, 0.46, hg));
+        gl_FragColor.rgb = mix(holo + sweep * 0.12, warm, uHover);
+        gl_FragColor.a = clamp((0.8 + fres * 0.3 + sweep * 0.1 + grain * 0.12) * scan * flick, 0.0, 1.0);
+        // inside faces (an open neck): a solid black surface
+        if (!gl_FrontFacing) { gl_FragColor = vec4(vec3(0.015 + grain * 0.02), 1.0); }
       }
       if (uGlitch > 0.001) {
         float tick = floor(uTime * 22.0);
@@ -116,7 +121,7 @@ float spots(vec3 p) {
     );
   };
   material.customProgramCacheKey = () => 'museum-gothic-spots-glitch-holo-true';
-  if (uniforms.uHolo.value) { material.transparent = true; material.depthWrite = true; }
+  if (uniforms.uHolo.value) { material.transparent = true; material.depthWrite = true; material.side = THREE.DoubleSide; }
   material.needsUpdate = true;
   return material;
 }

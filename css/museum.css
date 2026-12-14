@@ -61,11 +61,11 @@ a:hover { color: var(--accent); }
 
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 
-/* hand-drawn box (border-image generated in main.js) */
-.sketch-box {
-  border: 12px solid transparent;
-  border-image: var(--sketch-border) 16 / 12px round;
-  background-clip: padding-box;
+/* pop-up boxes: outlined with the traced label card (added in main.js),
+   the paper filling just inside its line */
+.js .sketch-box {
+  isolation: isolate;
+  background: linear-gradient(var(--paper-2), var(--paper-2)) 3px 3px / calc(100% - 6px) calc(100% - 6px) no-repeat;
 }
 html:not(.js) .sketch-box { border: var(--ink-w) solid var(--ink); }
 
@@ -82,6 +82,7 @@ html:not(.js) .sketch-box { border: var(--ink-w) solid var(--ink); }
 .ink.dash { stroke-dasharray: 3 5; }
 .blush { stroke: none; opacity: 0.8; }
 .boil { filter: url(#boil); }
+.boil-text { filter: url(#boil-text); }
 
 /* traced artwork (js/traced.js): lines only, drawn with the same pen */
 svg[data-trace] { overflow: visible; }
@@ -134,21 +135,24 @@ svg[data-trace] { overflow: visible; }
   container-type: inline-size;
 }
 
-.hall-scroll { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+/* Layers, back to front: the title; the paper of the walls and floor (which
+   slides up over the title as the page scrolls); the specimen table; the
+   hall's ink and its visitors; the sign's links */
+.hall-scroll { position: absolute; inset: 0; pointer-events: none; }
+.hall-backdrop { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; overflow: visible; fill: var(--paper); }
+.hall-scroll .hall { position: relative; z-index: 4; }
 /* the hall's ink lies over the specimen table (visitors walk in front of
    it); only the map takes the pointer */
 .hall { pointer-events: none; }
-.hall .world-map { pointer-events: auto; }
 .hall-fill { fill: none; stroke: none; }
 .hall { display: block; width: 100%; height: 100%; overflow: visible; }
 
 .masthead {
-  position: absolute;
-  top: 3.6%;
-  left: 50%;
-  transform: translateX(-50%);
+  position: sticky;
+  top: 1.67cqw;
+  margin: 1.67cqw auto 0;
   text-align: center;
-  z-index: 3;
+  z-index: 1;
   width: max-content;
 }
 .title {
@@ -180,7 +184,7 @@ svg[data-trace] { overflow: visible; }
   top: 22.8%;
   width: 10.8%;
   height: 13.6%;
-  z-index: 3;
+  z-index: 5;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -192,56 +196,24 @@ svg[data-trace] { overflow: visible; }
 .wayfinding .arw { width: 1.2em; }
 .wayfinding a:hover { transform: translateX(3px); }
 
-/* item 8 — map */
-.world-map { cursor: help; }
-.world-map:focus { outline: none; }
-.world-map:focus-visible .map-lines { filter: drop-shadow(0 0 1.5px var(--accent)); }
-.world-map .scribble {
+/* the hijab portrait: a link; hovering scribbles an orange crayon wash in */
+.hall .portrait-link { pointer-events: auto; cursor: pointer; }
+.portrait-link:focus { outline: none; }
+.portrait-link:focus-visible { outline: 2px solid var(--ink); }
+.portrait-link .scribble {
   fill: none;
   stroke: #fff;
-  stroke-width: 26;
-  stroke-linecap: round;
+  stroke-width: 22;
+  stroke-linecap: butt; /* no dot left over when hidden */
   stroke-linejoin: round;
   stroke-dasharray: 1 1;
   stroke-dashoffset: 1;
-  transition: stroke-dashoffset 1.5s cubic-bezier(.4, .1, .3, 1);
+  transition: stroke-dashoffset 0.9s cubic-bezier(.4, .1, .3, 1);
 }
-.world-map:hover .scribble,
-.world-map:focus-visible .scribble,
-.world-map.is-coloured .scribble { stroke-dashoffset: 0; }
-.map-colour .crayon { filter: url(#crayon-edge); }
-
-.bubble {
-  position: absolute;
-  left: 44%;
-  top: 32%;
-  z-index: 4;
-  margin: 0;
-  max-width: 17em;
-  padding: 0.2em 0.6em;
-  font-family: var(--italic);
-  font-style: italic;
-  font-size: clamp(12px, 1.3cqw, 19px);
-  background: var(--paper-2);
-  pointer-events: none;
-  opacity: 0;
-  transform: translateY(6px) rotate(-2deg);
-  transition: opacity 0.3s, transform 0.3s;
-}
-.bubble::after {
-  content: "";
-  position: absolute;
-  left: 22%;
-  bottom: -15px;
-  width: 16px;
-  height: 14px;
-  background: var(--paper-2);
-  border-left: var(--ink-w) solid var(--ink);
-  border-bottom: var(--ink-w) solid var(--ink);
-  transform: skewX(-28deg) rotate(-12deg);
-  border-bottom-left-radius: 3px;
-}
-.bubble.is-visible { opacity: 1; transform: translateY(0) rotate(-2deg); }
+.portrait-link:hover .scribble,
+.portrait-link:focus-visible .scribble { stroke-dashoffset: 0; }
+.crayon { filter: url(#crayon-edge); }
+.butterfly .ink { stroke-width: 0.8px; }
 
 /* item 7 — specimen display: a small table standing against the front wall,
    its feet just in front of the skirting line */
@@ -252,7 +224,7 @@ svg[data-trace] { overflow: visible; }
   top: 54%;
   bottom: 6.1%;
   margin: 0;
-  z-index: 1;
+  z-index: 3;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -324,13 +296,20 @@ svg[data-trace] { overflow: visible; }
    ========================================================================== */
 
 .plaque { text-align: center; margin: 0 auto 2rem; padding: 0 1rem; }
+/* section titles wait on a lower layer; the section's content slides up
+   over them as the page scrolls */
+.games > .plaque, .papers > .plaque { position: sticky; top: 16vh; z-index: 1; }
+.games > .plaque { margin-bottom: 2vh; }
+.exhibits { position: relative; z-index: 2; background: var(--paper); }
+.library { isolation: isolate; }
+.spine { background: var(--paper); }
 .plaque h2 { margin: 0.1rem 0 0; font-family: var(--display); font-weight: 700; font-size: clamp(1.8rem, 3.2vw, 2.6rem); line-height: 1.1; }
 .papers .plaque { margin-bottom: 1.2rem; }
 /* the book row only scrolls sideways on phones */
 @media (min-width: 761px) { .papers p.gallery-hint { display: none; } }
 
-/* "Gallery of Play", "Library of Curiosity": plain serif with an italic "of",
-   on two lines on wide screens, one line on phones */
+/* "Gallery of Play", "Library of Curiosity": plain serif with an italic
+   "of", on one line */
 .plaque h2.duo {
   font-family: var(--serif);
   font-weight: 400;
@@ -338,7 +317,9 @@ svg[data-trace] { overflow: visible; }
   line-height: 0.98;
   letter-spacing: -0.01em;
 }
-.duo > span { display: block; }
+.duo > span { display: inline; }
+/* the gallery's title stays quieter than the games' own titles */
+.games .plaque h2.duo { font-size: clamp(1.9rem, 2.7vw, 2.8rem); }
 .duo i.of { font-family: "Amperzand", var(--italic); font-style: normal; font-size: 0.8em; letter-spacing: 0; }
 .gallery-hint { margin: 0.7rem 0 0; font-size: 0.95rem; }
 .for-narrow { display: none; }
@@ -360,7 +341,7 @@ svg[data-trace] { overflow: visible; }
 /* One frame holds every project; the exhibits overlap in the same grid
    cells and only the active one's label shows (js/exhibits.js). */
 .exhibits-stage { display: grid; margin: 0 auto; }
-.gallery-head { grid-column: 2; grid-row: 1; margin: 0; padding: 0; text-align: left; }
+.gallery-head .gallery-hint { margin-top: 0.4rem; }
 .exhibit {
   display: grid;
   grid-column: 1 / -1;
@@ -517,7 +498,6 @@ html:not(.js) .exhibit { grid-row: auto; }
     align-content: center;
   }
   .games { padding: 0; }
-  .gallery-head { margin-bottom: 0.9rem; }
   .frame-box { width: min(100%, calc((100vh - 22vh) * 929 / 613)); }
   .js .media-pane { transform: translate3d(0, calc(var(--offset, 0) * 100%), 0); }
   .js .media-pane > * { transform: translate3d(0, calc(var(--offset, 0) * -14%), 0); }
@@ -533,7 +513,6 @@ html:not(.js) .exhibit { grid-row: auto; }
     grid-template-rows: auto auto auto auto;
     touch-action: pan-y;
   }
-  .gallery-head { grid-column: 1; text-align: center; margin-bottom: 1rem; }
   .exhibit { grid-row: 2 / 4; }
   .exhibit-media { grid-row: 1; }
   .exhibit-info { grid-column: 1; grid-row: 2; margin-top: 1rem; }
@@ -553,7 +532,7 @@ html:not(.js) .exhibit { grid-row: auto; }
   --k: 1.08; /* set to fit the page by js/library.js */
   --vase-w: clamp(230px, 34vw, 600px);
   position: relative;
-  z-index: 1;
+  z-index: 2;
   display: flex;
   align-items: flex-end;
   justify-content: flex-start;
@@ -673,18 +652,22 @@ a.spine:hover, button.spine:hover { color: var(--ink); }
   position: relative;
   background: var(--footer);
   display: grid;
-  grid-template-columns: minmax(0, 1.6fr) minmax(0, 0.6fr);
+  grid-template-columns: clamp(220px, 23vw, 330px) minmax(0, 1.6fr) minmax(0, 0.6fr);
   column-gap: 4vw;
-  padding: 2rem 5vw 1.2rem calc(3vw + clamp(220px, 23vw, 330px));
+  padding: 2rem 5vw 0 1vw;
   font-size: 0.86rem;
 }
+.site-footer .about { grid-column: 2; grid-row: 1; padding-bottom: 1.4rem; }
+.site-footer .contact { grid-column: 3; grid-row: 1; padding-bottom: 1.4rem; }
+/* the portrait stands on the black credits band */
 .portrait {
-  position: absolute;
-  left: 1vw;
-  bottom: 0;
+  grid-column: 1;
+  grid-row: 1;
+  align-self: end;
+  justify-self: start;
   height: clamp(200px, 21vw, 300px);
   width: auto;
-  z-index: 2;
+  display: block;
   filter: grayscale(1) contrast(1.08) brightness(1.02);
   transition: filter 0.45s ease;
 }
@@ -694,7 +677,16 @@ a.spine:hover, button.spine:hover { color: var(--ink); }
 .contact ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
 .contact a:hover { color: #fff; }
 .site-footer a:focus-visible { outline-color: var(--ink); }
-.credits { grid-column: 1 / -1; margin: 1.4rem 0 0; font-size: 0.68rem; opacity: 0.8; max-width: 110ch; }
+.credits {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  margin: 0 -5vw 0 -1vw;
+  padding: 1rem 5vw 1.1rem calc(1vw + 1rem);
+  font-size: 0.68rem;
+  line-height: 1.5;
+  background: #111;
+  color: #fff;
+}
 
 /* ==========================================================================
    Visitors (item 11)
@@ -731,8 +723,7 @@ a.spine:hover, button.spine:hover { color: var(--ink); }
   /* paper below the hall, so the title never shows again under it */
   .hall-stage::after { content: ""; flex: 1; position: relative; z-index: 2; background: var(--paper); margin-top: -1px; }
   .hall-fill { fill: var(--paper); }
-  .hall .world-map { pointer-events: none; cursor: default; }
-  .map-colour, .bubble { display: none; }
+  .hall-backdrop { display: none; }
   .masthead {
     position: sticky;
     top: 31svh;
@@ -759,7 +750,6 @@ a.spine:hover, button.spine:hover { color: var(--ink); }
   /* the hall is drawn 1000 wide; show x ≈ 465–985 and crop the ceiling */
   .hall { width: 192vw; height: auto; display: block; margin: -21vw 0 0 -89vw; }
   .hall .sign { display: none; }
-  .bubble { font-size: 13px; left: 4vw; top: 8vw; }
 
   /* the books stand in one row that is swiped sideways */
   .library {
@@ -791,7 +781,7 @@ a.spine:hover, button.spine:hover { color: var(--ink); }
     right: auto;
     width: min(320px, 88vw);
     transform: translate(-50%, 8px);
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+    filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.1));
   }
   .book:nth-child(n):is(:hover, :focus-within, .is-open) .book-card { transform: translate(-50%, 0); }
   .vase { display: none; }
@@ -805,9 +795,9 @@ a.spine:hover, button.spine:hover { color: var(--ink); }
     row-gap: 1.2rem;
     margin-top: 0;
   }
-  .about { grid-column: 1 / -1; grid-row: 1; }
-  .contact { grid-column: 1; grid-row: 2; align-self: end; padding-bottom: 1.4rem; }
-  .portrait { position: static; grid-column: 2; grid-row: 2; align-self: end; height: min(190px, 46vw); margin: 0 -2vw -1.2rem 0; } /* stands on the credits band */
+  .site-footer .about { grid-column: 1 / -1; grid-row: 1; padding-bottom: 0; }
+  .site-footer .contact { grid-column: 1; grid-row: 2; align-self: end; padding-bottom: 1.4rem; }
+  .portrait { grid-column: 2; justify-self: end; grid-row: 2; align-self: end; height: min(190px, 46vw); margin: 0 -2vw -1.2rem 0; } /* stands on the credits band */
   .credits {
     grid-column: 1 / -1;
     grid-row: 3;
@@ -828,7 +818,7 @@ a.spine:hover, button.spine:hover { color: var(--ink); }
   .arrow:hover { color: inherit; transform: none; }
   .byline a:hover:not(:focus-visible) { background-size: 0% 1px; }
   .wayfinding a:hover { transform: none; }
-  .world-map:hover:not(:focus-visible):not(.is-coloured) .scribble { stroke-dashoffset: 1; }
+  .portrait-link:hover:not(:focus-visible) .scribble { stroke-dashoffset: 1; }
   .yt:hover:not(:focus-visible) img { filter: grayscale(0.35); transform: none; }
   .yt:hover .yt-play { background: var(--paper-2); }
   .ctas a:hover:not(:focus-visible) span { transform: none; }

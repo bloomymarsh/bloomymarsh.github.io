@@ -1,8 +1,8 @@
 /**
  * main.js — wires up the museum.
  */
-import { pathD, motion, startBoil } from './sketch.js';
-import { drawHall } from './hall.js';
+import { motion, startBoil } from './sketch.js';
+import { drawHall, startButterflies } from './hall.js';
 import { startVisitors } from './visitors.js';
 import { initExhibits } from './exhibits.js';
 import { initLibrary } from './library.js';
@@ -18,39 +18,25 @@ if (spark && !motion.reduced) {
   setInterval(() => { spark.textContent = stars[(k = (k + 1) % stars.length)]; }, 1000);
 }
 
-/* ---- a wobbly border image for every .sketch-box ---- */
-(function sketchBorder() {
-  // 48 × 48 tile; the middle 16 px of each edge repeats, so the wobble is
-  // periodic over 16 px to tile seamlessly.
-  const S = 48, I = 4, A = 0.9;
-  const wav = (t) => A * Math.sin(((t - 16) / 16) * Math.PI * 2);
-  const pts = [];
-  for (let x = I; x <= S - I; x += 2) pts.push([x, I + wav(x)]);
-  for (let y = I; y <= S - I; y += 2) pts.push([S - I + wav(y), y]);
-  for (let x = S - I; x >= I; x -= 2) pts.push([x, S - I - wav(x)]);
-  for (let y = S - I; y >= I; y -= 2) pts.push([I - wav(y), y]);
-  const d = pathD(pts) + 'Z';
-  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${S}' height='${S}'><path d='${d}' fill='none' stroke='%231f1e1c' stroke-width='1.4' stroke-linecap='round'/></svg>`;
-  document.documentElement.style.setProperty('--sketch-border', `url("data:image/svg+xml,${svg.replace(/</g, '%3C').replace(/>/g, '%3E').replace(/"/g, "'")}")`);
-})();
+/* ---- every pop-up box is outlined with the traced label card's line ---- */
+document.querySelectorAll('.sketch-box').forEach((box) => {
+  const art = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  art.setAttribute('class', 'label-art');
+  art.setAttribute('data-trace', 'label-card');
+  art.setAttribute('viewBox', '0 0 130 87');
+  art.setAttribute('preserveAspectRatio', 'none');
+  art.setAttribute('aria-hidden', 'true');
+  art.setAttribute('focusable', 'false');
+  box.prepend(art);
+});
 
 /* ---- 1 · Home ---- */
 const hall = document.getElementById('hall');
 drawHall(hall);
 startVisitors(hall, { observeEl: hall });
 
-// item 8: speech bubble for the map (hover, keyboard focus, or click)
-const map = document.getElementById('world-map');
-const bubble = document.getElementById('map-bubble');
-const showBubble = (on) => { bubble.classList.toggle('is-visible', on); map.classList.toggle('is-coloured', on); };
-// phones get no hover effects, so a tap on the map does nothing there
-const phone = window.matchMedia('(max-width: 760px)');
-map.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && !phone.matches && showBubble(true));
-map.addEventListener('pointerleave', (e) => e.pointerType === 'mouse' && showBubble(false));
-map.addEventListener('focus', () => !phone.matches && showBubble(true));
-map.addEventListener('blur', () => showBubble(false));
-map.addEventListener('click', () => !phone.matches && showBubble(!bubble.classList.contains('is-visible')));
-map.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showBubble(!bubble.classList.contains('is-visible')); } });
+// now and then a butterfly passes the garden window
+startButterflies(hall);
 
 /* lazy 3D: load three.js only when the display is about to be seen */
 function whenNear(el, fn) {

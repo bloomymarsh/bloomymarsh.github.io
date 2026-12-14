@@ -150,18 +150,19 @@ function initShelfPhysics(section) {
   }
 
   function paint() {
-    if (!geo) return;
-    const P = pivots(lean);
-    geo.vis.forEach((b, i) => {
-      const shift = P[i] - geo.right[i];
-      b.style.transform = lean > 1e-4 ? `translateX(${shift.toFixed(2)}px) rotate(${lean.toFixed(4)}rad)` : '';
-      b.style.setProperty('--lean', `${lean.toFixed(4)}rad`);
-    });
+    if (geo) {
+      const P = pivots(lean);
+      geo.vis.forEach((b, i) => {
+        const shift = P[i] - geo.right[i];
+        b.style.transform = lean > 1e-4 ? `translateX(${shift.toFixed(2)}px) rotate(${lean.toFixed(4)}rad)` : '';
+        b.style.setProperty('--lean', `${lean.toFixed(4)}rad`);
+      });
+    }
     books.forEach((b, i) => {
       const a = touch[i].a;
       spines[i].style.transform = Math.abs(a) > 1e-4 ? `rotate(${a.toFixed(4)}rad)` : '';
     });
-    vase.style.transform = vx ? `translateX(${vx.toFixed(1)}px)` : '';
+    if (geo) vase.style.transform = vx ? `translateX(${vx.toFixed(1)}px)` : '';
   }
 
   function frame(now) {
@@ -189,8 +190,10 @@ function initShelfPhysics(section) {
     }
     for (const t of touch) {
       if (Math.abs(t.a) < 1e-4 && Math.abs(t.v) < 1e-3) { t.a = 0; t.v = 0; continue; }
-      t.v += (-140 * t.a - 7 * t.v) * dt; // damped spring back to rest
-      t.a += t.v * dt;
+      // a heavy book: stiff, well damped, so it gives a little and settles
+      // back without wobbling
+      t.v += (-70 * t.a - 13 * t.v) * dt;
+      t.a = Math.max(-0.06, Math.min(0.06, t.a + t.v * dt));
       moving = true;
     }
     paint();
@@ -236,21 +239,39 @@ function initShelfPhysics(section) {
       const dx = lastX === null ? 0 : e.clientX - lastX;
       lastX = e.clientX;
       if (Math.abs(dx) < 0.5) return;
-      const push = Math.max(-1, Math.min(1, dx / 14)) * 0.9;
+      const push = Math.max(-1, Math.min(1, dx / 30)) * 0.24;
       touch[i].v += push;
-      if (touch[i - 1]) touch[i - 1].v += push * 0.35;
-      if (touch[i + 1]) touch[i + 1].v += push * 0.35;
+      if (touch[i - 1]) touch[i - 1].v += push * 0.2;
+      if (touch[i + 1]) touch[i + 1].v += push * 0.2;
       wake();
     });
     b.addEventListener('pointerenter', (e) => {
       lastX = e.clientX;
       if (!brushing(e)) return;
-      touch[i].v += (e.movementX >= 0 ? 1 : -1) * 0.6;
+      touch[i].v += (e.movementX >= 0 ? 1 : -1) * 0.1;
       wake();
     });
     b.addEventListener('pointerleave', () => { lastX = null; });
-    b.addEventListener('focusin', () => { if (wide.matches && !motion.reduced) { touch[i].v += 0.8; wake(); } });
+    b.addEventListener('focusin', () => { if (wide.matches && !motion.reduced) { touch[i].v += 0.12; wake(); } });
   });
+
+  /* ---- phones: swiping the shelf sways the books ---- */
+  // like moving a bookcase: the shelf slides, the tops lag behind and sway
+  // back, each book a little differently
+  const heft = books.map((b, i) => 0.7 + ((i * 37) % 11) / 18);
+  let lastScroll = library.scrollLeft, lastT = 0;
+  library.addEventListener('scroll', () => {
+    const now = performance.now();
+    const d = library.scrollLeft - lastScroll;
+    lastScroll = library.scrollLeft;
+    const dtS = Math.max(0.008, (now - (lastT || now - 16)) / 1000);
+    lastT = now;
+    if (wide.matches || motion.reduced || !d) return;
+    const v = Math.max(-1, Math.min(1, d / dtS / 1500));
+    books.forEach((b, i) => { touch[i].v += v * 0.05 * heft[i]; });
+    wake();
+  }, { passive: true });
+
 
   /* ---- layout changes ---- */
   function relayout() {
