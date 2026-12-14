@@ -632,8 +632,8 @@ a.spine:hover, button.spine:hover { color: var(--ink); }
   text-align: left;
   rotate: calc(var(--lean, 0rad) * -1); /* stays level while its book leans */
 }
-.book:nth-child(-n+3) .book-card { left: 0; transform: translate(0, 8px); }
-.book:nth-last-child(-n+6) .book-card { left: auto; right: 0; transform: translate(0, 8px); }
+.book.card-l .book-card { left: 0; transform: translate(0, 8px); }
+.book.card-r .book-card { left: auto; right: 0; transform: translate(0, 8px); }
 .book:hover .book-card,
 .book:focus-within .book-card,
 .book.is-open .book-card {
@@ -642,8 +642,8 @@ a.spine:hover, button.spine:hover { color: var(--ink); }
   transform: translate(-50%, 0);
   transition: opacity 0.25s, transform 0.25s;
 }
-.book:nth-child(-n+3):is(:hover, :focus-within, .is-open) .book-card,
-.book:nth-last-child(-n+6):is(:hover, :focus-within, .is-open) .book-card { transform: none; }
+.book.card-l:is(:hover, :focus-within, .is-open) .book-card,
+.book.card-r:is(:hover, :focus-within, .is-open) .book-card { transform: none; }
 .card-title { margin: 0 0 0.35rem; font-family: var(--display); font-weight: 700; font-size: 0.98rem; line-height: 1.2; }
 .card-desc { margin: 0; font-family: var(--italic); font-style: italic; font-size: 0.82rem; line-height: 1.4; }
 .card-meta { margin: 0.45rem 0 0; font-size: 0.68rem; color: var(--ink-soft); }
@@ -665,10 +665,18 @@ a.spine:hover, button.spine:hover { color: var(--ink); }
   .vase canvas { touch-action: none; }
   .vase.is-dragging canvas { cursor: grabbing; }
 }
-/* tidying the shelf: a lifted book rides above the others */
-.book { cursor: grab; touch-action: pan-x pan-y; }
-.book.is-leaning { z-index: 3; } /* over the vase's canvas where it rests on it */
-.book.is-held { z-index: 6; cursor: grabbing; }
+/* the shelf as a physics world (js/library.js): every book is placed by
+   its body; the vase stands on the shelf, its orchids drawn over the books */
+.papers { overflow-x: clip; }
+.book-notes { position: absolute; left: 0; top: 0; }
+.library.is-physical { display: block; padding: 0; overflow: visible; touch-action: pan-y; }
+.library.is-physical .shelf { position: relative; display: block; }
+.library.is-physical .book { position: absolute; left: 0; top: 0; margin: 0; transform-origin: 50% 50%; z-index: 2; cursor: grab; }
+.library.is-physical .vase { position: absolute; left: 0; top: 0; margin: 0; z-index: 5; pointer-events: none; }
+.library.is-physical .vase canvas { pointer-events: none; }
+.vase-hit { position: absolute; pointer-events: auto; cursor: grab; touch-action: none; }
+.vase.is-dragging .vase-hit { cursor: grabbing; }
+.book.is-held { z-index: 4; cursor: grabbing; }
 .book.is-held .spine { filter: drop-shadow(0 8px 6px rgba(0, 0, 0, 0.12)); }
 .book.is-held .book-card { display: none; }
 .shelf .spine { -webkit-user-drag: none; user-select: none; -webkit-touch-callout: none; }
@@ -795,7 +803,7 @@ a.spine:hover, button.spine:hover { color: var(--ink); }
      with room above them to lift a book out */
   .papers { min-height: 100svh; display: flex; flex-direction: column; justify-content: space-between; padding-top: 1rem; }
   .papers > .plaque { top: 1rem; }
-  .library { padding-top: 120px; }
+  .library.is-physical { overflow: visible; padding: 0; }
   .shelf {
     flex-wrap: nowrap;
     background-image: linear-gradient(var(--ink), var(--ink));
@@ -804,10 +812,9 @@ a.spine:hover, button.spine:hover { color: var(--ink); }
     background-position: 0 100%;
   }
   /* On phones the card becomes a fixed note at the bottom of the screen,
-     so it never pokes past the viewport edge. */
-  .book-card,
-  .book:nth-child(-n+3) .book-card,
-  .book:nth-last-child(-n+6) .book-card {
+     so it never pokes past the viewport edge (js/library.js moves the
+     cards out of the books, which are transformed) */
+  .book-notes .book-card {
     position: fixed;
     top: auto;
     bottom: max(1rem, env(safe-area-inset-bottom));
@@ -817,7 +824,7 @@ a.spine:hover, button.spine:hover { color: var(--ink); }
     transform: translate(-50%, 8px);
     filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.1));
   }
-  .book:nth-child(n):is(:hover, :focus-within, .is-open) .book-card { transform: translate(-50%, 0); }
+  .book-notes .book-card.is-shown { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition: opacity 0.25s, transform 0.25s; }
   .vase { display: none; }
 
   /* footer: About; then Contact beside the portrait, which stands on the

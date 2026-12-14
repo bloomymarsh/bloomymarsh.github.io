@@ -79,7 +79,7 @@ export function initVase(root) {
     });
     group.updateMatrixWorld(true);
     // tell the shelf (library.js) where the body of the vase is in the
-    // canvas: the left edge of its widest point, and its foot
+    // canvas: the left edge of its widest point, its rim, and its foot
     const measure = () => {
       viewer.camera.updateMatrixWorld();
       const q = new THREE.Vector3();
@@ -95,6 +95,9 @@ export function initVase(root) {
         }
       });
       const foot = new THREE.Vector3(0, 0, 0).project(viewer.camera);
+      const rim = new THREE.Vector3(0, VASE_H, 0).project(viewer.camera);
+      root.dataset.footX = ((foot.x + 1) / 2).toFixed(4);
+      root.dataset.rimY = ((1 - rim.y) / 2).toFixed(4);
       root.dataset.edgeX = ((edge.x + 1) / 2).toFixed(4);
       root.dataset.edgeY = ((1 - edge.y) / 2).toFixed(4);
       root.dataset.footY = ((1 - foot.y) / 2).toFixed(4);
