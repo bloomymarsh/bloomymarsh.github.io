@@ -21,7 +21,7 @@ export function initSpecimen(root) {
   const title = root.querySelector('[data-specimen-title]');
   const species = root.querySelector('[data-specimen-species]');
   const status = root.querySelector('[data-specimen-status]');
-  const viewer = createViewer(canvas, { cameraPos: [0, 0.62, 2.7], target: [0, 0.5, 0], fov: 15, hoverEl: stage, holo: true });
+  const viewer = createViewer(canvas, { cameraPos: [0, 0.42, 2.7], target: [0, 0.3, 0], fov: 20, hoverEl: stage, holo: true });
   const loader = new GLTFLoader();
   const cache = new Map();
   const pivot = new THREE.Group();

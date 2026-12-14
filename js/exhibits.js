@@ -100,8 +100,34 @@ export function initExhibits(section) {
     goTo(target + dir);
     return true;
   }
+  /* desktop: while the stage holds still, the label rises over the title;
+     only then does scrolling over the frame change the project */
+  const stage = section.querySelector('.exhibits-stage');
+  const headTitle = section.querySelector('.gallery-head h2');
+  const info0 = exhibits[0].querySelector('.exhibit-info');
+  let cover = 1, lift = 0;
+  function measureLift() {
+    if (!desktop.matches) { stage.style.removeProperty('--lift'); lift = 0; return; }
+    const applied = cover * lift;
+    const t = headTitle.getBoundingClientRect();
+    lift = Math.max(0, info0.getBoundingClientRect().top + applied - (t.top + t.height * 0.55));
+    stage.style.setProperty('--lift', `${lift.toFixed(1)}px`);
+  }
+  function updateCover() {
+    if (!desktop.matches) { cover = 1; stage.style.removeProperty('--cover'); return; }
+    const extra = section.offsetHeight - window.innerHeight;
+    cover = extra > 0 ? Math.max(0, Math.min(1, -section.getBoundingClientRect().top / extra)) : 1;
+    stage.style.setProperty('--cover', cover.toFixed(4));
+  }
+  window.addEventListener('scroll', updateCover, { passive: true });
+  window.addEventListener('resize', () => { measureLift(); updateCover(); });
+  desktop.addEventListener('change', () => { measureLift(); updateCover(); });
+  document.fonts?.ready.then(() => { measureLift(); updateCover(); });
+  measureLift(); updateCover();
+
   wrap.addEventListener('wheel', (e) => {
     if (e.ctrlKey) return;
+    if (desktop.matches && cover < 0.999) return; // the page scrolls on first
     // phones and tablets: only a sideways (trackpad) scroll changes project
     if (!desktop.matches && Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
     if (desktop.matches && !overFrame(e.clientX, e.clientY)) return;
@@ -127,7 +153,7 @@ export function initExhibits(section) {
   wrap.addEventListener('touchstart', (e) => {
     if (e.touches.length > 1) { touch = null; return; }
     const t = e.touches[0];
-    touch = !desktop.matches || overFrame(t.clientX, t.clientY)
+    touch = !desktop.matches || (cover >= 0.999 && overFrame(t.clientX, t.clientY))
       ? { x: t.clientX, y: t.clientY, axis: null, dx: 0 } : null;
   }, { passive: true });
   wrap.addEventListener('touchmove', (e) => {

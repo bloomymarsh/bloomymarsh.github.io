@@ -60,6 +60,7 @@ export function drawHall(svg) {
   bp.shape(gothicPts(10, 30, 42, 92), { closed: true, fill: '#e7e5de' });
   // the doorway's opening: visitors inside the corridor beyond it are only
   // seen through it (js/visitors.js)
+  svgEl('g', { id: 'corridor' }, art); // in front of the grey, behind the hall's ink
   const doorClip = svgEl('clipPath', { id: 'door-clip' }, svg);
   svgEl('path', { d: makePen(doorClip, { map: B, seed: 33, amp: 0 }).d(gothicPts(10.8, 30.8, 40.4, 91.4), { closed: true, amp: 0 }) }, doorClip);
   {
@@ -149,85 +150,110 @@ function drawWindow(svg, art, L) {
   const view = svgEl('g', { 'clip-path': `url(#${clipId})` }, g);
   const vp = mp.with(view);
   const thin = { cls: 'ink thin' };
-  const crayon = (fill) => ({ cls: 'crayon', fill });
 
-  // sky and a couple of clouds
+  // The view, in ink only (traced from a garden painting): mountains far
+  // off, tall cypresses, a rose arch, flower beds round a lawn, a curved
+  // pond with lily pads and a stone rim, a flower bowl, hydrangeas, tulips
   vp.shape(box, { closed: true, fill: '#fbfaf6', cls: 'crayon' });
-  vp.shape([[0, 0], [1, 0], [1, 0.56], [0, 0.56]], { closed: true, ...crayon('url(#crayon-sky)') });
-  const cloud = (cx, cy, s) => vp.shape([[cx - s, cy], [cx - s * 0.7, cy - s * 0.22], [cx - s * 0.3, cy - s * 0.3], [cx, cy - s * 0.42], [cx + s * 0.4, cy - s * 0.3], [cx + s * 0.8, cy - s * 0.12], [cx + s, cy]], thin);
-  cloud(0.2, 0.16, 0.08);
-  cloud(0.72, 0.12, 0.06);
-
-  // far tree line
-  const trees = [];
-  for (let i = 0; i <= 40; i++) { const u = i / 40; trees.push([u, 0.5 - 0.035 * Math.abs(Math.sin(u * 23)) - 0.02 * Math.sin(u * 7)]); }
-  vp.shape(trees.concat([[1, 0.6], [0, 0.6]]), { closed: true, ...crayon('url(#crayon-green-soft)') });
-  vp.shape(trees, thin);
-
-  // the glasshouse in the distance: a domed palm house with two wings
-  const gx = 0.6, gy = 0.56;
-  vp.shape([[gx - 0.2, gy], [gx - 0.2, gy - 0.07], [gx + 0.2, gy - 0.07], [gx + 0.2, gy]], { closed: true, fill: '#fbfaf6', cls: 'ink thin' });
-  vp.shape([[gx - 0.2, gy - 0.07], [gx - 0.13, gy - 0.12], [gx - 0.06, gy - 0.07]], thin);
-  vp.shape([[gx + 0.06, gy - 0.07], [gx + 0.13, gy - 0.12], [gx + 0.2, gy - 0.07]], thin);
-  vp.shape([[gx - 0.06, gy], [gx - 0.06, gy - 0.12], [gx + 0.06, gy - 0.12], [gx + 0.06, gy]], { closed: true, fill: '#fbfaf6', cls: 'ink thin' });
-  const dome = ellipsePts(gx, gy - 0.12, 0.06, 0.1, 18, Math.PI, Math.PI * 2);
-  vp.shape(dome.concat([[gx + 0.06, gy - 0.12]]), { fill: '#fbfaf6', cls: 'ink thin' });
-  vp.shape([[gx, gy - 0.22], [gx, gy - 0.25]], thin);
-  for (let k = -3; k <= 3; k++) {
-    if (k) vp.shape([[gx + k * 0.055, gy], [gx + k * 0.055, gy - 0.07]], thin);
-    vp.shape([[gx + k * 0.017, gy - 0.12], [gx + k * 0.012, gy - 0.12 - 0.1 * Math.sqrt(1 - (k / 3.6) ** 2)]], thin);
-  }
-
-  // lawn and a path to an arbour gate in the hedge
-  vp.shape([[0, 0.58], [1, 0.56], [1, 1], [0, 1]], { closed: true, ...crayon('url(#crayon-green-soft)') });
-  vp.shape([[0, 0.58], [1, 0.56]], thin);
-  vp.shape([[0.0, 0.6], [0.14, 0.6], [0.14, 0.7], [0.0, 0.7]], { closed: true, ...crayon('url(#crayon-green-dark)') });
-  vp.shape([[0.36, 0.6], [0.5, 0.6], [0.5, 0.7], [0.36, 0.7]], { closed: true, ...crayon('url(#crayon-green-dark)') });
-  vp.shape([[0, 0.6], [0.14, 0.6], [0.14, 0.7]], thin);
-  vp.shape([[0.36, 0.7], [0.36, 0.6], [0.5, 0.6], [0.5, 0.7]], thin);
-  const arch = ellipsePts(0.25, 0.6, 0.11, 0.12, 16, Math.PI, Math.PI * 2);
-  vp.shape([[0.14, 0.7]].concat(arch, [[0.36, 0.7]]), { cls: 'ink' });
-  const archIn = ellipsePts(0.25, 0.61, 0.08, 0.09, 14, Math.PI, Math.PI * 2);
-  vp.shape([[0.17, 0.7]].concat(archIn, [[0.33, 0.7]]), thin);
-  for (let i = 0; i < 9; i++) { const a = Math.PI + (i + 0.5) * (Math.PI / 9); vp.shape([[0.25 + Math.cos(a) * 0.095, 0.605 + Math.sin(a) * 0.105], [0.25 + Math.cos(a + 0.12) * 0.1, 0.6 + Math.sin(a + 0.12) * 0.11]], thin); }
-  vp.shape([[0.2, 1], [0.235, 0.7]], thin);
-  vp.shape([[0.42, 1], [0.27, 0.7]], thin);
-
-  // tropical planting in front: a palm, monstera and banana leaves, birds
-  // of paradise and hibiscus
-  vp.shape([[0.9, 1], [0.88, 0.7], [0.86, 0.42], [0.85, 0.3]], { cls: 'ink' });
-  for (const [a, l] of [[-2.7, 0.13], [-2.2, 0.15], [-1.6, 0.1], [-0.9, 0.15], [-0.4, 0.13]]) {
-    const tip = [0.85 + Math.cos(a) * l, 0.3 + Math.sin(a) * l * 1.6 + 0.08];
-    vp.shape([[0.85, 0.3], [0.85 + Math.cos(a) * l * 0.5, 0.3 + Math.sin(a) * l * 0.8 - 0.01], tip], thin);
-    for (let t = 0.3; t < 1; t += 0.2) {
-      const q = [0.85 + Math.cos(a) * l * t, 0.3 + Math.sin(a) * l * 1.6 * t + 0.08 * t * t];
-      vp.shape([q, [q[0] + Math.cos(a + 0.9) * 0.02, q[1] + 0.03]], thin);
+  const line = (pts, o = thin) => vp.shape(pts, o);
+  const bumps = (u0, u1, v, h, n, closeTo) => {
+    const pts = [];
+    for (let i = 0; i <= n * 4; i++) {
+      const t = i / (n * 4), u = u0 + (u1 - u0) * t;
+      pts.push([u, v - h * Math.abs(Math.sin(t * n * Math.PI)) * (0.7 + 0.3 * Math.sin(i * 1.7))]);
     }
-  }
-  const leaf = (cx, cy, rx, ry, rot, fill) => {
-    const pts = ellipsePts(0, 0, rx, ry, 18).map(([x, y]) => [cx + x * Math.cos(rot) - y * Math.sin(rot), cy + x * Math.sin(rot) + y * Math.cos(rot)]);
-    vp.shape(pts, { closed: true, fill, cls: 'ink thin' });
-    vp.shape([[cx - Math.cos(rot) * rx, cy - Math.sin(rot) * rx], [cx + Math.cos(rot) * rx, cy + Math.sin(rot) * rx]], thin);
+    return closeTo === undefined ? pts : pts.concat([[u1, closeTo], [u0, closeTo]]);
   };
-  leaf(0.06, 0.86, 0.09, 0.05, -0.5, 'url(#crayon-green-dark)');
-  leaf(0.13, 0.8, 0.08, 0.045, -1.1, 'url(#crayon-green-dark)');
-  leaf(0.02, 0.74, 0.1, 0.035, -0.9, 'url(#crayon-green-dark)');
-  leaf(0.74, 0.9, 0.08, 0.05, 0.4, 'url(#crayon-green-dark)');
-  leaf(0.97, 0.84, 0.09, 0.04, 2.4, 'url(#crayon-green-dark)');
-  // birds of paradise
-  for (const [bx, by] of [[0.66, 0.78], [0.7, 0.74]]) {
-    vp.shape([[bx, 1], [bx - 0.005, by]], thin);
-    vp.shape([[bx - 0.005, by], [bx + 0.05, by - 0.01], [bx + 0.02, by + 0.02]], { closed: true, fill: 'url(#crayon-pink)', cls: 'ink thin' });
-    vp.shape([[bx + 0.01, by - 0.005], [bx + 0.025, by - 0.06], [bx + 0.03, by - 0.01]], { closed: true, fill: 'url(#crayon-yellow)', cls: 'ink thin' });
-  }
-  // hibiscus
-  for (const [hx, hy] of [[0.08, 0.66], [0.17, 0.92], [0.78, 0.84]]) {
-    for (let k = 0; k < 5; k++) {
-      const a = (k / 5) * Math.PI * 2;
-      vp.shape(ellipsePts(hx + Math.cos(a) * 0.016, hy + Math.sin(a) * 0.026, 0.016, 0.024, 10), { closed: true, fill: 'url(#crayon-pink)', cls: 'ink thin' });
+  const paper = { fill: '#fbfaf6', cls: 'ink thin' };
+
+  // mountains
+  line([[0.1, 0.08], [0.19, 0.03], [0.3, 0.1], [0.42, 0.19], [0.56, 0.3]]);
+  line([[0.44, 0.27], [0.55, 0.19], [0.64, 0.2], [0.72, 0.16], [0.8, 0.22]]);
+  line([[0.2, 0.12], [0.24, 0.17], [0.27, 0.15]], { cls: 'ink faint' });
+
+  // big trees in the corners: a leafy one on the left, an autumn one on the right
+  const canopy = (cx, cy, rx, ry, lobes) => {
+    const pts = [];
+    for (let i = 0; i <= 64; i++) {
+      const a = (i / 64) * Math.PI * 2, r = 0.86 + 0.14 * Math.abs(Math.sin(a * lobes));
+      pts.push([cx + Math.cos(a) * rx * r, cy + Math.sin(a) * ry * r]);
     }
-    vp.shape([[hx, hy], [hx + 0.02, hy - 0.04]], thin);
+    vp.shape(pts, { closed: true, ...paper });
+  };
+  line([[0.06, 0.4], [0.07, 0.2]]);
+  canopy(0.05, 0.13, 0.15, 0.2, 6);
+  canopy(0.14, 0.24, 0.07, 0.09, 4);
+  line([[0.84, 0.42], [0.85, 0.24], [0.82, 0.16]]);
+  line([[0.85, 0.28], [0.9, 0.2]]);
+  canopy(0.9, 0.12, 0.17, 0.2, 7);
+  canopy(0.74, 0.24, 0.08, 0.1, 4);
+
+  // cypresses
+  const cypress = (u, top, base, w) => {
+    const pts = [[u - w, base]];
+    for (let k = 1; k <= 6; k++) { const t = k / 7; pts.push([u - w * (1 - t) - (k % 2) * 0.006, base - (base - top) * t]); }
+    pts.push([u, top]);
+    for (let k = 6; k >= 1; k--) { const t = k / 7; pts.push([u + w * (1 - t) + (k % 2) * 0.006, base - (base - top) * t]); }
+    pts.push([u + w, base]);
+    vp.shape(pts, { closed: true, ...paper });
+  };
+  cypress(0.17, 0.14, 0.4, 0.025);
+  cypress(0.37, 0.13, 0.38, 0.022);
+  cypress(0.46, 0.17, 0.37, 0.02);
+  cypress(0.56, 0.2, 0.38, 0.02);
+  cypress(0.6, 0.16, 0.38, 0.022);
+  cypress(0.63, 0.1, 0.39, 0.025);
+
+  // round shrubs and the rose arch along the back of the lawn
+  vp.shape(bumps(0, 1, 0.38, 0.06, 9, 0.45), { closed: true, ...paper });
+  for (const [cx, w] of [[0.27, 0.05], [0.33, 0.05]]) {
+    const outer = ellipsePts(cx, 0.4, w, 0.1, 14, Math.PI, Math.PI * 2);
+    const inner = ellipsePts(cx, 0.405, w * 0.6, 0.07, 12, Math.PI, Math.PI * 2);
+    vp.shape([[cx - w, 0.44]].concat(outer, [[cx + w, 0.44]]), paper);
+    line([[cx - w * 0.6, 0.44]].concat(inner, [[cx + w * 0.6, 0.44]]));
+    for (let k = 0; k < 6; k++) { const q = outer[2 + k * 2] || outer.at(-1); vp.shape(ellipsePts(q[0], q[1] + 0.008, 0.006, 0.009, 7), { closed: true, cls: 'ink thin' }); }
   }
+
+  // the lawn's edge and the flower beds
+  line([[0, 0.47], [0.3, 0.45], [0.7, 0.45], [1, 0.47]]);
+  line(bumps(0.58, 1, 0.48, 0.05, 6));
+  line(bumps(0, 0.16, 0.5, 0.06, 3));
+  for (let k = 0; k < 12; k++) {
+    const u = 0.6 + k * 0.034, v = 0.47 - (k % 3) * 0.012;
+    vp.shape(ellipsePts(u, v, 0.006, 0.01, 7), { closed: true, cls: 'ink thin' });
+  }
+
+  // the pond, its stone rim curving off to the right, and lily pads
+  const pond = [[0.22, 0.6], [0.32, 0.53], [0.55, 0.51], [0.72, 0.53], [0.83, 0.58], [0.88, 0.64], [0.82, 0.72], [0.68, 0.78], [0.48, 0.8], [0.32, 0.77], [0.23, 0.7]];
+  vp.shape(pond, { closed: true, cls: 'ink' });
+  const rim = [[0.2, 0.6], [0.3, 0.5], [0.55, 0.48], [0.75, 0.5], [0.88, 0.55], [1, 0.56]];
+  line(rim);
+  line([[0.88, 0.64], [0.95, 0.6], [1, 0.6]]);
+  line([[0.84, 0.74], [0.95, 0.68], [1, 0.67]]);
+  line([[0.2, 0.71], [0.31, 0.81], [0.5, 0.84], [0.7, 0.82], [0.86, 0.75]]);
+  for (const [u, v, r] of [[0.4, 0.58, 0.018], [0.46, 0.6, 0.014], [0.52, 0.57, 0.016], [0.43, 0.64, 0.015], [0.62, 0.66, 0.02], [0.72, 0.7, 0.018], [0.56, 0.72, 0.014]]) {
+    const pad = ellipsePts(u, v, r, r * 0.45, 12, 0.4, Math.PI * 2 - 0.1);
+    vp.shape(pad.concat([[u, v]]), { closed: true, cls: 'ink thin' });
+  }
+  line([[0.65, 0.6], [0.72, 0.62]], { cls: 'ink faint' });
+  line([[0.5, 0.75], [0.6, 0.74]], { cls: 'ink faint' });
+
+  // a stone bowl of flowers beside the pond
+  vp.shape([[0.13, 0.56], [0.33, 0.56], [0.31, 0.63], [0.15, 0.63]], { closed: true, ...paper });
+  vp.shape(ellipsePts(0.23, 0.56, 0.1, 0.016, 16), { closed: true, ...paper });
+  line(bumps(0.14, 0.32, 0.55, 0.045, 5));
+
+  // hydrangeas on the left and tulips in front
+  for (const [u, v] of [[0.03, 0.58], [0.08, 0.62], [0.03, 0.67], [0.11, 0.69], [0.06, 0.73]]) {
+    vp.shape(bumps(u - 0.035, u + 0.035, v, 0.03, 3).concat(ellipsePts(u, v, 0.035, 0.02, 8, 0, Math.PI)), { closed: true, ...paper });
+  }
+  for (let k = 0; k < 11; k++) {
+    const u = 0.02 + k * 0.026 + (k % 2) * 0.006, v = 0.8 + (k % 3) * 0.035;
+    line([[u, 1], [u + 0.004, v + 0.02]]);
+    vp.shape([[u - 0.009, v], [u - 0.005, v + 0.025], [u + 0.013, v + 0.025], [u + 0.017, v], [u + 0.008, v + 0.01], [u + 0.004, v - 0.004], [u, v + 0.01]], { closed: true, ...paper });
+  }
+  // grasses in the corner
+  for (let k = 0; k < 7; k++) line([[0.9 + k * 0.014, 1], [0.88 + k * 0.02, 0.8 + (k % 3) * 0.04]]);
 
   // butterflies fly through here
   garden = { map: (u, v) => L(win.x + u * win.w, win.y + v * win.h), layer: svgEl('g', { class: 'butterflies' }, view) };
@@ -249,7 +275,7 @@ function drawWindow(svg, art, L) {
 /* Butterflies: now and then one flutters past outside the window       */
 /* ------------------------------------------------------------------ */
 
-const WING_COLOURS = ['#f6d77a', '#a9d3ef', '#f2b8c6', '#fbfaf6'];
+const WING_PAPER = '#fbfaf6'; // the view is ink only
 
 export function startButterflies(observeEl) {
   if (!garden || motion.reduced) return;
@@ -260,7 +286,7 @@ export function startButterflies(observeEl) {
   function spawn(now) {
     const fromLeft = Math.random() < 0.5;
     const el = svgEl('g', { class: 'butterfly' }, layer);
-    const colour = WING_COLOURS[Math.floor(Math.random() * WING_COLOURS.length)];
+    const colour = WING_PAPER;
     const wings = svgEl('g', {}, el);
     for (const side of [-1, 1]) {
       const w = svgEl('g', { class: 'wing' }, wings);

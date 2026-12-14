@@ -448,8 +448,12 @@ const CAST = {
 // doorway (or from either side), from one picture to the next along a wall,
 // on to the next wall, then out. The stops are listed in walking order round
 // the room: [x, y, face] — where to stand, and which way to face the work.
-const DOOR = [686, 472]; // the threshold
-const CORRIDOR = [688, 452]; // a few steps beyond it, out of sight
+// Through the doorway runs a corridor across the hall's back: people come
+// out of it from the left or the right and go off along it the same way,
+// at full size, seen only through the opening (between the corridor's grey
+// and the hall's ink).
+const DOOR = [686, 471]; // the threshold
+const ASIDE = 62; // how far along the corridor they walk out of sight
 const EDGES = { left: [-130, 604], right: [1090, 596] };
 const STOPS = [
   [728, 488, 1], // back wall: the house and the boat
@@ -480,7 +484,8 @@ function makeRoute(rand, narrow) {
     }
     return best;
   };
-  const way = (k, out) => (k === 'door' ? (out ? [[DOOR[0], DOOR[1] + 14], DOOR, CORRIDOR] : [CORRIDOR, DOOR, [DOOR[0] + 4, DOOR[1] + 14]]) : [EDGES[k]]);
+  const side = () => [DOOR[0] + (rand() < 0.5 ? -1 : 1) * ASIDE, DOOR[1]];
+  const way = (k, out) => (k === 'door' ? (out ? [[DOOR[0], DOOR[1] + 14], DOOR, side()] : [side(), DOOR, [DOOR[0] + 4, DOOR[1] + 14]]) : [EDGES[k]]);
   const pts = way(near(run[0]), false).map((p) => [...p]);
   for (const [x, y, face] of run) {
     pts.push([x + (rand() - 0.5) * 16, y + (rand() - 0.5) * 6, 2.5 + rand() * 4, face]);
@@ -489,8 +494,7 @@ function makeRoute(rand, narrow) {
   return { pts };
 }
 
-// smaller further back, down to the corridor beyond the doorway
-const scaleAt = (y) => Math.min(0.9, Math.max(0.24, 0.34 + ((y - 466) / (610 - 466)) * 0.56));
+const scaleAt = (y) => Math.min(0.9, Math.max(0.33, 0.34 + ((y - 466) / (610 - 466)) * 0.56));
 
 /* ------------------------------------------------------------------ */
 /* Runtime                                                              */
@@ -498,6 +502,7 @@ const scaleAt = (y) => Math.min(0.9, Math.max(0.24, 0.34 + ((y - 466) / (610 - 4
 
 export function startVisitors(svg, { observeEl }) {
   const layer = svg.querySelector('#visitors');
+  const corridor = svg.querySelector('#corridor');
   const rand = rng(Date.now() % 100000);
   const groups = [];
   let deck = [];
@@ -565,10 +570,16 @@ export function startVisitors(svg, { observeEl }) {
     grp.y = y;
     grp.el.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(s * grp.face).toFixed(3)} ${s.toFixed(3)})`);
     // beyond the threshold, seen only through the doorway
-    const inside = y < DOOR[1] + 0.5;
+    const inside = y < DOOR[1] + 0.5; // in the corridor beyond the doorway
     if (inside !== grp.inside) {
       grp.inside = inside;
-      if (inside) grp.wrap.setAttribute('clip-path', 'url(#door-clip)'); else grp.wrap.removeAttribute('clip-path');
+      if (inside) {
+        grp.wrap.setAttribute('clip-path', 'url(#door-clip)');
+        corridor?.appendChild(grp.wrap);
+      } else {
+        grp.wrap.removeAttribute('clip-path');
+        layer.appendChild(grp.wrap);
+      }
     }
     grp.el.classList.toggle('paused', grp.pause > 0);
   }
@@ -604,7 +615,7 @@ export function startVisitors(svg, { observeEl }) {
       place(g);
     }
     // painter's order: further back first
-    const sorted = [...groups].sort((a, b) => a.y - b.y);
+    const sorted = groups.filter((g) => !g.inside).sort((a, b) => a.y - b.y);
     sorted.forEach((g, i) => { if (layer.children[i] !== g.wrap) layer.appendChild(g.wrap); });
   }
 

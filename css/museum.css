@@ -250,7 +250,7 @@ svg[data-trace] { overflow: visible; }
 .label-species { margin: 0.25em 0 0; font-family: var(--italic); font-size: 0.66em; color: var(--ink-soft); line-height: 1.25; }
 
 /* the head stands on the table (over its top), still behind the visitors */
-.specimen-stage { position: relative; z-index: 1; flex: 1; width: 130%; min-height: 0; }
+.specimen-stage { position: relative; z-index: 1; flex: 1; width: 130%; min-height: 0; margin-bottom: -14%; } /* reaches down over the table top, so the head is never cut off by it */
 .specimen-stage canvas {
   position: absolute;
   inset: 0;
@@ -298,9 +298,11 @@ svg[data-trace] { overflow: visible; }
 .plaque { text-align: center; margin: 0 auto 2rem; padding: 0 1rem; }
 /* section titles wait on a lower layer; the section's content slides up
    over them as the page scrolls */
-.games > .plaque, .papers > .plaque { position: sticky; top: 16vh; z-index: 1; }
-.games > .plaque { margin-bottom: 2vh; }
-.exhibits { position: relative; z-index: 2; background: var(--paper); }
+.papers > .plaque { position: sticky; top: 16vh; z-index: 1; }
+/* the gallery: its title is covered by the frame (phones) or by the label
+   (desktop, js/exhibits.js) as the page scrolls */
+.gallery-head { position: relative; z-index: 1; }
+.exhibit { position: relative; z-index: 2; }
 .library { isolation: isolate; }
 .spine { background: var(--paper); }
 .plaque h2 { margin: 0.1rem 0 0; font-family: var(--display); font-weight: 700; font-size: clamp(1.8rem, 3.2vw, 2.6rem); line-height: 1.1; }
@@ -319,7 +321,7 @@ svg[data-trace] { overflow: visible; }
 }
 .duo > span { display: inline; }
 /* the gallery's title stays quieter than the games' own titles */
-.games .plaque h2.duo { font-size: clamp(1.9rem, 2.7vw, 2.8rem); }
+.games .plaque h2.duo { font-size: clamp(1.9rem, 3.4vw, 3.2rem); }
 .duo i.of { font-family: "Amperzand", var(--italic); font-style: normal; font-size: 0.8em; letter-spacing: 0; }
 .gallery-hint { margin: 0.7rem 0 0; font-size: 0.95rem; }
 .for-narrow { display: none; }
@@ -342,6 +344,8 @@ svg[data-trace] { overflow: visible; }
    cells and only the active one's label shows (js/exhibits.js). */
 .exhibits-stage { display: grid; margin: 0 auto; }
 .gallery-head .gallery-hint { margin-top: 0.4rem; }
+/* the frame's body is paper too, under every exhibit's pane (not its ornaments) */
+.exhibit:first-of-type .frame-box::before { content: ""; position: absolute; inset: 7.5% 4% 7.5% 4%; background: var(--paper); }
 .exhibit {
   display: grid;
   grid-column: 1 / -1;
@@ -412,7 +416,10 @@ svg[data-trace] { overflow: visible; }
   position: relative;
   isolation: isolate;
   padding: 1.5rem 1.45rem 1.35rem;
+  /* paper just inside its traced line, so it covers what it passes over */
+  background: linear-gradient(var(--paper), var(--paper)) 4px 4px / calc(100% - 8px) calc(100% - 8px) no-repeat;
 }
+.ctas { position: relative; }
 .museum-label h3 {
   margin: 0 0 0.6rem;
   font-family: var(--display);
@@ -497,7 +504,13 @@ html:not(.js) .exhibit { grid-row: auto; }
     column-gap: clamp(32px, 6.5vw, 100px);
     align-content: center;
   }
-  .games { padding: 0; }
+  /* the stage holds still for a stretch of scrolling while the label rises
+     over the title (--cover 0 → 1, set by js/exhibits.js) */
+  .games { padding: 0; height: 145vh; }
+  .exhibits { position: sticky; top: 0; }
+  .gallery-head { grid-column: 2; grid-row: 1; align-self: end; text-align: center; margin-bottom: 9vh; }
+  .gallery-head .gallery-hint { font-size: 1.05rem; white-space: nowrap; }
+  .exhibit-info { translate: 0 calc(var(--cover, 0) * var(--lift, 0px) * -1); }
   .frame-box { width: min(100%, calc((100vh - 22vh) * 929 / 613)); }
   .js .media-pane { transform: translate3d(0, calc(var(--offset, 0) * 100%), 0); }
   .js .media-pane > * { transform: translate3d(0, calc(var(--offset, 0) * -14%), 0); }
@@ -513,6 +526,7 @@ html:not(.js) .exhibit { grid-row: auto; }
     grid-template-rows: auto auto auto auto;
     touch-action: pan-y;
   }
+  .gallery-head { grid-column: 1; grid-row: 1; text-align: center; position: sticky; top: 12vh; margin-bottom: 1rem; }
   .exhibit { grid-row: 2 / 4; }
   .exhibit-media { grid-row: 1; }
   .exhibit-info { grid-column: 1; grid-row: 2; margin-top: 1rem; }
