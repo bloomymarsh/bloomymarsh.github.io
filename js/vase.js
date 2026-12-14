@@ -77,23 +77,36 @@ export function initVase(root) {
       holder.rotation.set(0, yaw, -lean, 'ZYX');
       holder.scale.setScalar(1 - i * 0.12);
       group.add(holder);
-      holders.push({ holder, lean, give: 1 + i * 0.35 });
+      holders.push({ holder, lean });
     });
 
-    /* ---- the sprays sway a little when the vase is moved (library.js
-       reports its sideways acceleration): each stem a springy pendulum
-       rooted in the rim, the longer-leaning ones giving more ---- */
-    let sway = 0, swayV = 0, stop = null;
+    /* ---- the sprays answer the vase's movement, and nothing else: each
+       stem is a stiff, well-damped spring rooted in the rim that leans
+       against the pot's sideways acceleration (reported by library.js) a
+       small fraction of what a free pendulum would, so it trails the pot a
+       moment and settles back. Nothing moves them while the vase is still. ---- */
+    const STIFF = 0.3; // lean per unit of acceleration over gravity
+    const MOST = 0.06; // rad: the most a stem leans
+    const stems = holders.map((h, i) => ({ ...h, a: 0, v: 0, w: 10 - i * 1.2, give: 1 + i * 0.12 }));
+    let push = 0, stop = null;
     const settle = (dt) => {
-      const s = Math.min(0.05, dt);
-      swayV += (-60 * sway - 7 * swayV) * s;
-      sway += swayV * s;
-      for (const h of holders) h.holder.rotation.z = -h.lean + sway * h.give;
-      if (Math.abs(sway) < 1e-4 && Math.abs(swayV) < 1e-3) { sway = swayV = 0; stop?.(); stop = null; }
+      const s = Math.min(0.033, dt);
+      let still = push === 0;
+      for (const st of stems) {
+        // pushed one way, the blossoms lean the other
+        const to = -MOST * Math.tanh((push * STIFF * st.give) / MOST);
+        st.v += (st.w * st.w * (to - st.a) - 2 * 0.8 * st.w * st.v) * s;
+        st.a += st.v * s;
+        st.holder.rotation.z = -st.lean + st.a;
+        if (Math.abs(st.a) > 2e-4 || Math.abs(st.v) > 2e-3) still = false;
+      }
+      push = 0;
+      if (still) { for (const st of stems) { st.a = st.v = 0; st.holder.rotation.z = -st.lean; } stop?.(); stop = null; }
     };
+    // read-only: how far each stem leans now (radians), for checking from tests
+    Object.defineProperty(root, 'orchidLean', { value: () => stems.map((st) => st.a) });
     root.addEventListener('vase-motion', (e) => {
-      // pushed one way, the blossoms lag the other
-      swayV += Math.max(-0.6, Math.min(0.6, e.detail.ax * 9));
+      push = e.detail.ax / e.detail.g;
       if (!stop) stop = viewer.addTicker(settle);
     });
     group.updateMatrixWorld(true);

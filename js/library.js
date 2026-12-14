@@ -123,7 +123,7 @@ function initShelfPhysics(section) {
   const vaseHit = vase ? Object.assign(document.createElement('div'), { className: 'vase-hit' }) : null;
   if (vaseHit) vase.append(vaseHit);
 
-  let engine, bodies = [], things = [], vaseBody = null, vasePot = null, W = 0, H = 0, k = 1, vw = 0, vh = 0, pan = 0;
+  let engine, bodies = [], things = [], vaseBody = null, vasePot = null, W = 0, H = 0, k = 1, vw = 0, vh = 0;
   let raf = 0, last = 0, acc = 0, visible = true;
   let held = null; // { body, el, local, client, angle0 }
 
@@ -207,12 +207,21 @@ function initShelfPhysics(section) {
     // let it settle before it is shown
     for (let n = 0; n < 360; n++) M.Engine.update(engine, STEP);
     for (const b of things) { M.Body.setVelocity(b, { x: 0, y: 0 }); M.Body.setAngularVelocity(b, 0); M.Sleeping.set(b, true); }
-    pan = clampPan(pan);
+    // phones: the scroller reaches up over the title, so a book lifted out
+    // of the row is still in view; its padding and margin cancel out
+    if (!fits.matches) {
+      library.style.setProperty('--lift', '0px');
+      const lift = Math.max(0, shelf.getBoundingClientRect().top - section.getBoundingClientRect().top);
+      library.style.setProperty('--lift', `${lift.toFixed(1)}px`);
+      library.style.height = `${(H + lift).toFixed(1)}px`;
+    } else {
+      library.style.removeProperty('--lift');
+    }
     paint();
   }
 
   /* ---- drawing ---- */
-  let vaseVx = 0;
+  let vaseVx = 0, edgeScroll = 0;
   function paint() {
     for (const b of bodies) {
       const { x, y } = b.position;
@@ -224,13 +233,7 @@ function initShelfPhysics(section) {
       const { x, y } = vasePot.position;
       const ox = f.axis * vw, oy = (f.foot - (f.foot - f.rim) / 2) * vh;
       vase.style.transform = `translate(${(x - ox).toFixed(1)}px, ${(y - oy).toFixed(1)}px) rotate(${vaseBody.angle.toFixed(4)}rad)`;
-      // the orchids feel the pot's sideways acceleration
-      const vx = M.Body.getVelocity(vaseBody).x;
-      const ax = vx - vaseVx;
-      vaseVx = vx;
-      if (Math.abs(ax) > 0.02) vase.dispatchEvent(new CustomEvent('vase-motion', { detail: { ax: -ax / 10 } }));
     }
-    shelf.style.translate = pan ? `${(-pan).toFixed(1)}px 0` : '';
   }
 
   function frame(now) {
@@ -243,14 +246,24 @@ function initShelfPhysics(section) {
       M.Engine.update(engine, STEP);
       acc -= STEP;
     }
-    if (panVel && !panning) {
-      pan = clampPan(pan + panVel * dt);
-      panVel *= Math.pow(0.004, dt / 1000);
-      if (Math.abs(panVel) < 0.01) panVel = 0;
+    // phones: carried to the edge of the screen, the row scrolls along
+    if (held && !fits.matches) {
+      const edge = 46, vwp = document.documentElement.clientWidth;
+      const d = held.client.x < edge ? -(edge - held.client.x) : held.client.x > vwp - edge ? held.client.x - (vwp - edge) : 0;
+      if (d) { edgeScroll += d * 0.015 * dt; library.scrollLeft = Math.round(edgeScroll); }
+      else edgeScroll = library.scrollLeft;
     }
     paint();
+    // the orchids feel the pot's sideways acceleration (px/ms²), measured
+    // over the frame; at rest, or barely moving, they are told nothing
+    if (vaseBody && dt > 0) {
+      const vx = M.Body.getVelocity(vaseBody).x / BASE;
+      const ax = (vx - vaseVx) / Math.max(8, dt);
+      vaseVx = vx;
+      if (Math.abs(ax) > 2e-4) vase.dispatchEvent(new CustomEvent('vase-motion', { detail: { ax, g: G } }));
+    }
     const awake = things.some((b) => !b.isSleeping);
-    if (visible && (awake || held || panVel)) raf = requestAnimationFrame(frame);
+    if (visible && (awake || held)) raf = requestAnimationFrame(frame);
     else { raf = 0; last = 0; acc = 0; }
   }
   const wake = () => { if (!raf) raf = requestAnimationFrame(frame); };
@@ -292,12 +305,6 @@ function initShelfPhysics(section) {
     const tq = -kθ * (b.angle - held.angle0) - cθ * w;
     b.torque += Math.max(-cap, Math.min(cap, tq));
     held.angle0 += (b.angle - held.angle0) * 0.004;
-    // phones: carried to the edge of the screen, the row pans along
-    if (!fits.matches) {
-      const edge = 46, vwp = document.documentElement.clientWidth;
-      const d = held.client.x < edge ? -(edge - held.client.x) : held.client.x > vwp - edge ? held.client.x - (vwp - edge) : 0;
-      if (d) pan = clampPan(pan + d * 0.08);
-    }
   }
   function pickUp(body, cx, cy) {
     if (!body) return;
@@ -368,21 +375,23 @@ function initShelfPhysics(section) {
       wake();
     });
   }
-  // touch: hold a book, then drag it; a swipe pans the row (phones)
-  let touch = null, panning = false, panVel = 0;
-  function clampPan(v) { return Math.max(0, Math.min(Math.max(0, W - library.clientWidth), v)); }
+  // touch (phones): the row scrolls natively, sideways, and the page
+  // scrolls up and down; a book held still for a moment is picked up, and
+  // only then does a moving finger carry it instead of scrolling
+  let touch = null;
+  const cancelHold = () => { if (touch && touch.axis !== 'hold') { clearTimeout(touch.timer); touch.timer = 0; } };
   library.addEventListener('touchstart', (e) => {
-    if (e.touches.length > 1) { touch = null; return; }
+    if (e.touches.length > 1) { cancelHold(); touch = null; return; }
     const t = e.touches[0];
     const body = e.target.closest('.book-card') ? null : bodyOf(e.target);
-    panVel = 0;
     justMoved = false;
-    touch = { x: t.clientX, y: t.clientY, px: t.clientX, pt: performance.now(), axis: null, pan0: pan, timer: 0 };
+    touch = { x: t.clientX, y: t.clientY, sl: library.scrollLeft, axis: null, timer: 0 };
     if (body) {
       touch.timer = setTimeout(() => {
         if (!touch || touch.axis) return;
         touch.axis = 'hold';
         justMoved = true;
+        edgeScroll = library.scrollLeft;
         pickUp(body, touch.x, touch.y);
         navigator.vibrate?.(12);
       }, 420);
@@ -392,36 +401,25 @@ function initShelfPhysics(section) {
     if (!touch) return;
     const t = e.touches[0];
     if (touch.axis === 'hold') {
+      // carrying a book: the finger moves the book, not the page
       if (e.cancelable) e.preventDefault();
       carry(t.clientX, t.clientY);
       return;
     }
-    const dx = t.clientX - touch.x, dy = t.clientY - touch.y;
-    if (!touch.axis) {
-      if (Math.hypot(dx, dy) < 6) return;
-      clearTimeout(touch.timer);
-      touch.axis = Math.abs(dx) >= Math.abs(dy) * 0.8 && W > library.clientWidth ? 'x' : 'y';
-      touch.x = t.clientX; touch.pan0 = pan; // pan from here, without a jump
-    }
-    if (touch.axis !== 'x') return; // a page scroll
-    if (e.cancelable) e.preventDefault();
-    panning = true;
-    const now = performance.now();
-    panVel = -(t.clientX - touch.px) / Math.max(8, now - touch.pt);
-    touch.px = t.clientX; touch.pt = now;
-    pan = clampPan(touch.pan0 - (t.clientX - touch.x));
-    paint();
+    // moved before the hold: a scroll, left to the browser
+    if (!touch.axis && Math.hypot(t.clientX - touch.x, t.clientY - touch.y) >= 6) { cancelHold(); touch.axis = 'scroll'; }
   }, { passive: false });
   const endTouch = () => {
     if (!touch) return;
     clearTimeout(touch.timer);
     if (touch.axis === 'hold') putDown();
-    panning = false;
-    if (touch.axis === 'x') wake();
     touch = null;
   };
   library.addEventListener('touchend', endTouch);
   library.addEventListener('touchcancel', endTouch);
+  // a scroll that has started is never turned into a pick-up (a touch that
+  // only stops the row coasting is not one)
+  library.addEventListener('scroll', () => { if (touch && Math.abs(library.scrollLeft - touch.sl) > 4) cancelHold(); }, { passive: true });
   library.addEventListener('contextmenu', (e) => { if (held || touch?.timer) e.preventDefault(); });
 
   // a title card opens towards the middle of the screen
