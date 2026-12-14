@@ -83,7 +83,15 @@ export function initLibrary(section) {
 
 const SLANT = 0.34; // rad: the book that leans in the middle of the row
 const STEP = 1000 / 120; // ms: fixed physics step
-const GRAB_LOW = 0.25; // grabbing this far below a book's middle pushes it
+const G = 0.0035; // gravity scale: px/ms² per unit of gravity
+// the hand: a spring on the grab point, strong enough to lift a book and a
+// little more, and well damped, so a heavy book follows slowly and never
+// flies off
+const HAND_K = 0.05; // spring, in weights per px
+const HAND_MAX = 2.4; // strongest pull, in weights
+const HAND_DAMP = 0.0016; // damping, per px/step of speed
+const LEANING = 0.12; // rad: a book leaning this far can be pushed upright
+const BOOK = { friction: 0.7, frictionStatic: 1.1, frictionAir: 0.045, restitution: 0, density: 0.004, slop: 0.02, sleepThreshold: 45 };
 
 function initShelfPhysics(section) {
   const M = window.Matter;
@@ -92,7 +100,6 @@ function initShelfPhysics(section) {
   const vase = section.querySelector('.vase');
   if (!M || !library || !shelf) return;
   library.classList.add('is-physical');
-  const wide = window.matchMedia('(min-width: 900px)');
   const fits = window.matchMedia('(min-width: 761px)'); // narrower: the row pans sideways
   const books = [...shelf.querySelectorAll('.book')];
   const size = books.map((b) => [parseFloat(b.style.getPropertyValue('--w')) || 30, parseFloat(b.style.getPropertyValue('--h')) || 300]);
@@ -109,9 +116,9 @@ function initShelfPhysics(section) {
   const vaseHit = vase ? Object.assign(document.createElement('div'), { className: 'vase-hit' }) : null;
   if (vaseHit) vase.append(vaseHit);
 
-  let engine, bodies = [], vaseBody = null, W = 0, H = 0, k = 1, vw = 0, vh = 0, pan = 0;
+  let engine, bodies = [], things = [], vaseBody = null, W = 0, H = 0, k = 1, vw = 0, vh = 0, pan = 0;
   let raf = 0, last = 0, acc = 0, visible = true;
-  let held = null; // { body, el, c: constraint, free, startX }
+  let held = null; // { body, el, local, client, free }
 
   /* ---- the world ---- */
   function build() {
@@ -130,36 +137,36 @@ function initShelfPhysics(section) {
     shelf.style.width = `${W.toFixed(1)}px`;
     shelf.style.height = `${H.toFixed(1)}px`;
 
-    engine = M.Engine.create({ positionIterations: 14, velocityIterations: 10, enableSleeping: true });
-    engine.gravity.scale = 0.0035;
-    const wall = { isStatic: true, friction: 0.9 };
+    engine = M.Engine.create({ positionIterations: 16, velocityIterations: 12, enableSleeping: true });
+    engine.gravity.scale = G;
+    const wall = { isStatic: true, friction: 0.9, frictionStatic: 1.2 };
     M.Composite.add(engine.world, [
       M.Bodies.rectangle(W / 2, H + 100, W * 4, 200, wall), // the shelf
       M.Bodies.rectangle(-100, H / 2 - 2000, 200, H + 4000, wall),
       M.Bodies.rectangle(W + 100, H / 2 - 2000, 200, H + 4000, wall),
     ]);
 
-    // the row, left to right, with one book leaning in the middle
+    // the row, left to right, each book just clear of the next, with one
+    // leaning in the middle
     let x = pad;
     bodies = books.map((el, i) => {
       const [w0, h0] = size[i];
       const w = w0 * k, h = h0 * k;
-      const opts = { friction: 0.55, frictionStatic: 0.9, frictionAir: 0.025, restitution: 0, density: 0.0016, chamfer: { radius: Math.min(3, w * 0.08) }, sleepThreshold: 40 };
+      const opts = { ...BOOK, chamfer: { radius: Math.min(2.5, w * 0.06) } };
       let body;
       if (i === slantAt) {
         // leaning right: it stands on its bottom-right corner, its
         // bottom-left corner lifted, its right face on the next book
         const c = Math.cos(SLANT), s = Math.sin(SLANT);
         const cx = x + (w / 2) * c + (h / 2) * s, cy = H - ((w / 2) * s + (h / 2) * c);
-        body = M.Bodies.rectangle(cx, cy - 0.5, w, h, opts);
+        body = M.Bodies.rectangle(cx, cy - 0.3, w, h, opts);
         M.Body.setAngle(body, SLANT);
         const foot = cx + (w / 2) * c - (h / 2) * s; // bottom-right corner
         const hn = (size[i + 1]?.[1] ?? 0) * k;
-        x = hn >= h * c ? cx + (w / 2) * c + (h / 2) * s : foot + hn * Math.tan(SLANT);
-        x += 0.5;
+        x = (hn >= h * c ? cx + (w / 2) * c + (h / 2) * s : foot + hn * Math.tan(SLANT)) + 0.6;
       } else {
-        body = M.Bodies.rectangle(x + w / 2, H - h / 2 - 0.5, w, h, opts);
-        x += w - 0.5;
+        body = M.Bodies.rectangle(x + w / 2, H - h / 2 - 0.3, w, h, opts);
+        x += w + 0.6;
       }
       body.el = el;
       body.w = w; body.h = h;
@@ -167,13 +174,17 @@ function initShelfPhysics(section) {
     });
     M.Composite.add(engine.world, bodies);
 
+    // the vase: heavy, bottom-weighted, it stays upright and is lifted to
+    // be moved
     vaseBody = null;
     if (vaseOn) {
       const f = vaseFit();
       vh = H * 1.45; vw = Math.max(LW * 0.34, vh * 0.78);
       const bw = Math.max(40, (f.axis - f.edge) * 2 * vw), bh = Math.max(40, (f.foot - f.rim) * vh);
-      vaseBody = M.Bodies.rectangle(Math.min(W - bw / 2 - 4, x + 26 + bw / 2), H - bh / 2, bw, bh, { isStatic: true, friction: 0.9 });
-      vaseBody.bw = bw; vaseBody.bh = bh;
+      vaseBody = M.Bodies.rectangle(Math.min(W - bw / 2 - 4, x + 26 + bw / 2), H - bh / 2 - 0.3, bw, bh, {
+        friction: 0.6, frictionStatic: 1.0, frictionAir: 0.05, restitution: 0, density: 0.006, slop: 0.02, inertia: Infinity, sleepThreshold: 45,
+      });
+      vaseBody.el = vase; vaseBody.w = bw; vaseBody.h = bh; vaseBody.isVase = true;
       M.Composite.add(engine.world, vaseBody);
       vase.style.width = `${vw.toFixed(1)}px`;
       vase.style.height = `${vh.toFixed(1)}px`;
@@ -181,10 +192,11 @@ function initShelfPhysics(section) {
     } else if (vase) {
       vase.style.width = vase.style.height = vase.style.transform = '';
     }
+    things = vaseBody ? [...bodies, vaseBody] : bodies;
     // let it settle before it is shown
     for (let n = 0; n < 240; n++) M.Engine.update(engine, STEP);
-    for (const b of bodies) { M.Body.setVelocity(b, { x: 0, y: 0 }); M.Body.setAngularVelocity(b, 0); }
-    pan = Math.min(pan, Math.max(0, W - library.clientWidth));
+    for (const b of things) { M.Body.setVelocity(b, { x: 0, y: 0 }); M.Body.setAngularVelocity(b, 0); M.Sleeping.set(b, true); }
+    pan = clampPan(pan);
     paint();
   }
 
@@ -197,7 +209,8 @@ function initShelfPhysics(section) {
     }
     if (vaseBody) {
       const f = vaseFit();
-      vase.style.transform = `translate(${(vaseBody.position.x - f.axis * vw).toFixed(1)}px, ${(H - f.foot * vh).toFixed(1)}px)`;
+      const { x, y } = vaseBody.position;
+      vase.style.transform = `translate(${(x - f.axis * vw).toFixed(1)}px, ${(y + vaseBody.h / 2 - f.foot * vh).toFixed(1)}px)`;
     }
     shelf.style.translate = pan ? `${(-pan).toFixed(1)}px 0` : '';
   }
@@ -208,7 +221,7 @@ function initShelfPhysics(section) {
     acc += dt;
     let n = 0;
     while (acc >= STEP && n++ < 8) {
-      if (held) hold();
+      if (held) hand();
       M.Engine.update(engine, STEP);
       acc -= STEP;
     }
@@ -218,118 +231,122 @@ function initShelfPhysics(section) {
       if (Math.abs(panVel) < 0.01) panVel = 0;
     }
     paint();
-    const awake = bodies.some((b) => !b.isSleeping);
+    const awake = things.some((b) => !b.isSleeping);
     if (visible && (awake || held || panVel)) raf = requestAnimationFrame(frame);
     else { raf = 0; last = 0; acc = 0; }
   }
   const wake = () => { if (!raf) raf = requestAnimationFrame(frame); };
+  const wakeAll = () => { for (const b of things) M.Sleeping.set(b, false); wake(); };
 
-  /* ---- carrying a book ---- */
-  // where the pointer is, in shelf coordinates
+  /* ---- the hand ---- */
   const toWorld = (cx, cy) => {
     const r = shelf.getBoundingClientRect();
     return { x: cx - r.left, y: cy - r.top };
   };
-  // a book must be lifted clear of the books beside it before it can move
-  // sideways, as on a real shelf
+  const bounds = (b) => {
+    const xs = b.vertices.map((v) => v.x), ys = b.vertices.map((v) => v.y);
+    return { l: Math.min(...xs), r: Math.max(...xs), t: Math.min(...ys), b: Math.max(...ys) };
+  };
+  // a book (or the vase) is clear once it is off the shelf and above
+  // everything near it; until then it only goes up and down, whether or not
+  // there is room beside it
   function cleared(b) {
-    const bottom = Math.max(...b.vertices.map((v) => v.y));
-    const xs = b.vertices.map((v) => v.x);
-    const x0 = Math.min(...xs) - 2, x1 = Math.max(...xs) + 2;
-    return bodies.every((o) => {
+    const me = bounds(b);
+    if (me.b > H - 14) return false;
+    return things.every((o) => {
       if (o === b) return true;
-      const ox = o.vertices.map((v) => v.x);
-      if (Math.max(...ox) < x0 || Math.min(...ox) > x1) return true;
-      return bottom <= Math.min(...o.vertices.map((v) => v.y)) + 2;
+      const ob = bounds(o);
+      if (ob.r < me.l - 30 || ob.l > me.r + 30) return true;
+      return me.b <= ob.t + 2;
     });
   }
-  function pickUp(el, cx, cy) {
-    const body = bodies.find((b) => b.el === el);
+  // which sides something is right up against: books or the vase beside
+  // it, within a few px (contacts flicker, so nearness is what counts)
+  function pressed(b) {
+    const side = { l: false, r: false };
+    const me = bounds(b);
+    for (const o of things) {
+      if (o === b) continue;
+      const ob = bounds(o);
+      if (ob.b <= me.t + 2 || ob.t >= me.b - 2) continue; // above or below it
+      if (ob.r >= me.l - 4 && ob.l < me.l) side.l = true;
+      if (ob.l <= me.r + 4 && ob.r > me.r) side.r = true;
+    }
+    return side;
+  }
+  function hand() {
+    const b = held.body;
+    if (!held.free && (cleared(b) || (!b.isVase && Math.abs(b.angle) > LEANING))) held.free = true;
+    const t = toWorld(held.client.x, held.client.y);
+    // the grab point, where the hand holds it
+    const c = Math.cos(b.angle), s = Math.sin(b.angle);
+    const g = { x: b.position.x + held.local.x * c - held.local.y * s, y: b.position.y + held.local.x * s + held.local.y * c };
+    const r = { x: g.x - b.position.x, y: g.y - b.position.y };
+    const vg = { x: b.velocity.x - b.angularVelocity * r.y, y: b.velocity.y + b.angularVelocity * r.x };
+    const weight = b.mass * G;
+    let fx = weight * (HAND_K * (t.x - g.x)) - b.mass * HAND_DAMP * vg.x;
+    let fy = weight * (HAND_K * (t.y - g.y)) - b.mass * HAND_DAMP * vg.y - weight; // and holds up its weight
+    const f = Math.hypot(fx, fy), cap = weight * HAND_MAX;
+    if (f > cap) { fx *= cap / f; fy *= cap / f; }
+    // still in the row: the hand cannot shove the books beside it
+    if (!held.free) {
+      const side = pressed(b);
+      fx = 0;
+      // and nothing carries it on into them
+      let vx = b.velocity.x * 0.5;
+      if ((vx > 0 && side.r) || (vx < 0 && side.l)) vx = 0;
+      M.Body.setVelocity(b, { x: vx, y: b.velocity.y });
+    }
+    M.Body.applyForce(b, g, { x: fx, y: fy });
+    // a heavy book in the hand swings slowly
+    M.Body.setAngularVelocity(b, b.angularVelocity * 0.94);
+    // phones: carried to the edge of the screen, the row pans along
+    if (!fits.matches) {
+      const edge = 46, vwp = document.documentElement.clientWidth;
+      const d = held.client.x < edge ? -(edge - held.client.x) : held.client.x > vwp - edge ? held.client.x - (vwp - edge) : 0;
+      if (d) pan = clampPan(pan + d * 0.12);
+    }
+  }
+  function pickUp(body, cx, cy) {
     if (!body) return;
     const p = toWorld(cx, cy);
-    // the grab point in the book's own frame
     const dx = p.x - body.position.x, dy = p.y - body.position.y;
     const c = Math.cos(-body.angle), s = Math.sin(-body.angle);
-    const local = { x: dx * c - dy * s, y: dx * s + dy * c };
-    const low = local.y > body.h * GRAB_LOW;
-    const con = M.Constraint.create({ pointA: { ...p }, bodyB: body, pointB: { x: dx, y: dy }, stiffness: 0.12, damping: 0.12, length: 0 });
-    M.Composite.add(engine.world, con);
-    for (const b of bodies) M.Sleeping.set(b, false);
-    held = { body, el, con, free: low, startX: p.x, pointer: { ...p } };
-    el.classList.add('is-held');
+    held = { body, el: body.el, local: { x: dx * c - dy * s, y: dx * s + dy * c }, client: { x: cx, y: cy }, free: false };
+    body.el.classList.add('is-held');
     section.querySelectorAll('.book.is-open').forEach((b) => b.classList.remove('is-open'));
-    wake();
+    wakeAll();
   }
   function carry(cx, cy) {
-    if (held) held.pointer = toWorld(cx, cy);
-  }
-  function hold() {
-    if (!held.free && cleared(held.body)) held.free = true;
-    const { pointer } = held;
-    held.con.pointA.x = held.free ? pointer.x : held.startX;
-    held.con.pointA.y = pointer.y;
-    if (vaseBody) M.Sleeping.set(held.body, false);
+    if (held) held.client = { x: cx, y: cy };
   }
   function putDown() {
     if (!held) return;
-    M.Composite.remove(engine.world, held.con);
-    const v = held.body.velocity;
-    const sp = Math.hypot(v.x, v.y);
-    if (sp > 18) M.Body.setVelocity(held.body, { x: (v.x / sp) * 18, y: (v.y / sp) * 18 });
+    const b = held.body;
+    // set down, not thrown
+    const sp = Math.hypot(b.velocity.x, b.velocity.y);
+    if (sp > 4) M.Body.setVelocity(b, { x: (b.velocity.x / sp) * 4, y: (b.velocity.y / sp) * 4 });
+    M.Body.setAngularVelocity(b, Math.max(-0.05, Math.min(0.05, b.angularVelocity)));
     held.el.classList.remove('is-held');
     held = null;
-    wake();
+    wakeAll();
   }
-
-  /* ---- sliding the vase ---- */
-  let vaseDrag = null;
-  function slideVase(to) {
-    if (!vaseBody) return;
-    const half = vaseBody.bw / 2;
-    let x = Math.max(half + 2, Math.min(W - half - 2, to));
-    // it stops against the books rather than passing through them
-    const dir = Math.sign(x - vaseBody.position.x);
-    const y0 = H - vaseBody.bh, y1 = H;
-    for (const b of bodies) {
-      const ys = b.vertices.map((v) => v.y);
-      if (Math.max(...ys) < y0 || Math.min(...ys) > y1) continue;
-      const xs = b.vertices.map((v) => v.x);
-      const bl = Math.min(...xs), br = Math.max(...xs);
-      if (dir < 0 && br <= vaseBody.position.x - half + 1) x = Math.max(x, br + half);
-      if (dir > 0 && bl >= vaseBody.position.x + half - 1) x = Math.min(x, bl - half);
-    }
-    M.Body.setPosition(vaseBody, { x, y: vaseBody.position.y });
-    for (const b of bodies) M.Sleeping.set(b, false);
-    wake();
-  }
-  if (vaseHit) {
-    vaseHit.addEventListener('pointerdown', (e) => {
-      if (!vaseBody || e.button > 0) return;
-      e.preventDefault();
-      vaseHit.setPointerCapture(e.pointerId);
-      vaseDrag = { x: e.clientX, from: vaseBody.position.x };
-      vase.classList.add('is-dragging');
-    });
-    vaseHit.addEventListener('pointermove', (e) => { if (vaseDrag) slideVase(vaseDrag.from + e.clientX - vaseDrag.x); });
-    const end = () => { vaseDrag = null; vase.classList.remove('is-dragging'); };
-    vaseHit.addEventListener('pointerup', end);
-    vaseHit.addEventListener('pointercancel', end);
-    vase.addEventListener('keydown', (e) => {
-      if (!vaseBody || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
-      e.preventDefault();
-      slideVase(vaseBody.position.x + (e.key === 'ArrowLeft' ? -24 : 24));
-    });
-  }
+  const bodyOf = (target) => {
+    if (vaseHit && target.closest('.vase-hit')) return vaseBody;
+    const el = target.closest('.book');
+    return el && bodies.find((b) => b.el === el);
+  };
 
   /* ---- pointer input ---- */
   let justMoved = false;
   shelf.addEventListener('click', (e) => {
     if (justMoved) { e.preventDefault(); e.stopPropagation(); justMoved = false; }
   }, true);
-  // mouse: drag a book
-  shelf.addEventListener('mousedown', (e) => {
-    const el = e.target.closest('.book');
-    if (!el || e.button !== 0 || e.target.closest('.book-card')) return;
+  // mouse: drag a book or the vase
+  library.addEventListener('mousedown', (e) => {
+    if (e.button !== 0 || e.target.closest('.book-card')) return;
+    const body = bodyOf(e.target);
+    if (!body) return;
     e.preventDefault();
     justMoved = false;
     let started = false;
@@ -339,7 +356,7 @@ function initShelfPhysics(section) {
         if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < 4) return;
         started = true;
         justMoved = true;
-        pickUp(el, sx, sy);
+        pickUp(body, sx, sy);
       }
       carry(ev.clientX, ev.clientY);
     };
@@ -349,24 +366,35 @@ function initShelfPhysics(section) {
       if (started) putDown();
     }, { once: true });
   });
+  if (vase) {
+    vase.addEventListener('keydown', (e) => {
+      if (!vaseBody || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+      e.preventDefault();
+      // nudged along the shelf, if nothing is in the way
+      const side = pressed(vaseBody), dir = e.key === 'ArrowLeft' ? -1 : 1;
+      if ((dir < 0 && side.l) || (dir > 0 && side.r)) return;
+      M.Body.setVelocity(vaseBody, { x: dir * 3, y: vaseBody.velocity.y });
+      wakeAll();
+    });
+  }
   // touch: hold a book, then drag it; a swipe pans the row (phones)
   let touch = null, panning = false, panVel = 0;
-  const clampPan = (v) => Math.max(0, Math.min(Math.max(0, W - library.clientWidth), v));
+  function clampPan(v) { return Math.max(0, Math.min(Math.max(0, W - library.clientWidth), v)); }
   library.addEventListener('touchstart', (e) => {
     if (e.touches.length > 1) { touch = null; return; }
     const t = e.touches[0];
-    const el = e.target.closest('.book');
+    const body = e.target.closest('.book-card') ? null : bodyOf(e.target);
     panVel = 0;
     justMoved = false;
     touch = { x: t.clientX, y: t.clientY, px: t.clientX, pt: performance.now(), axis: null, pan0: pan, timer: 0 };
-    if (el && !e.target.closest('.book-card')) {
+    if (body) {
       touch.timer = setTimeout(() => {
         if (!touch || touch.axis) return;
         touch.axis = 'hold';
         justMoved = true;
-        pickUp(el, touch.x, touch.y);
+        pickUp(body, touch.x, touch.y);
         navigator.vibrate?.(12);
-      }, 380);
+      }, 420);
     }
   }, { passive: true });
   library.addEventListener('touchmove', (e) => {
@@ -379,9 +407,10 @@ function initShelfPhysics(section) {
     }
     const dx = t.clientX - touch.x, dy = t.clientY - touch.y;
     if (!touch.axis) {
-      if (Math.hypot(dx, dy) < 8) return;
+      if (Math.hypot(dx, dy) < 6) return;
       clearTimeout(touch.timer);
-      touch.axis = Math.abs(dx) >= Math.abs(dy) && W > library.clientWidth ? 'x' : 'y';
+      touch.axis = Math.abs(dx) >= Math.abs(dy) * 0.8 && W > library.clientWidth ? 'x' : 'y';
+      touch.x = t.clientX; touch.pan0 = pan; // pan from here, without a jump
     }
     if (touch.axis !== 'x') return; // a page scroll
     if (e.cancelable) e.preventDefault();
@@ -389,14 +418,15 @@ function initShelfPhysics(section) {
     const now = performance.now();
     panVel = -(t.clientX - touch.px) / Math.max(8, now - touch.pt);
     touch.px = t.clientX; touch.pt = now;
-    pan = clampPan(touch.pan0 - dx);
+    pan = clampPan(touch.pan0 - (t.clientX - touch.x));
     paint();
   }, { passive: false });
   const endTouch = () => {
     if (!touch) return;
     clearTimeout(touch.timer);
     if (touch.axis === 'hold') putDown();
-    if (touch.axis === 'x') { panning = false; wake(); }
+    panning = false;
+    if (touch.axis === 'x') wake();
     touch = null;
   };
   library.addEventListener('touchend', endTouch);
@@ -415,7 +445,7 @@ function initShelfPhysics(section) {
   });
 
   /* ---- layout ---- */
-  let lastW = -1;
+  let lastW = -1, vaseSeen = false;
   function relayout(force) {
     const LW = library.clientWidth;
     if (!force && Math.abs(LW - lastW) < 2) return;
@@ -426,9 +456,9 @@ function initShelfPhysics(section) {
   }
   let rt = 0;
   window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => relayout(false), 150); });
-  wide.addEventListener('change', () => relayout(true));
   fits.addEventListener('change', () => relayout(true));
-  vase?.addEventListener('vase-ready', () => relayout(true));
+  // the vase's measurements arrive once it has loaded
+  vase?.addEventListener('vase-ready', () => { if (!vaseSeen) { vaseSeen = true; relayout(true); } });
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) wake(); }).observe(library);
   relayout(true);
 }

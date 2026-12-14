@@ -677,7 +677,6 @@ a.spine:hover, button.spine:hover { color: var(--ink); }
 .vase-hit { position: absolute; pointer-events: auto; cursor: grab; touch-action: none; }
 .vase.is-dragging .vase-hit { cursor: grabbing; }
 .book.is-held { z-index: 4; cursor: grabbing; }
-.book.is-held .spine { filter: drop-shadow(0 8px 6px rgba(0, 0, 0, 0.12)); }
 .book.is-held .book-card { display: none; }
 .shelf .spine { -webkit-user-drag: none; user-select: none; -webkit-touch-callout: none; }
 
