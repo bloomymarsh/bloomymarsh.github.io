@@ -123,13 +123,13 @@ function initShelfPhysics(section) {
   const vaseHit = vase ? Object.assign(document.createElement('div'), { className: 'vase-hit' }) : null;
   if (vaseHit) vase.append(vaseHit);
 
-  let engine, bodies = [], things = [], vaseBody = null, vasePot = null, W = 0, H = 0, k = 1, vw = 0, vh = 0;
+  let engine, bodies = [], things = [], vaseBody = null, vasePot = null, at = { x: 0, y: 0 }, W = 0, H = 0, k = 1, vw = 0, vh = 0;
   let raf = 0, last = 0, acc = 0, visible = true;
   let held = null; // { body, el, local, client, angle0 }
 
   /* ---- the world ---- */
   function build() {
-    const vaseOn = vase && fits.matches;
+    const vaseOn = !!vase;
     const sumW = size.reduce((a, [w]) => a + w, 0);
     const maxH = Math.max(...size.map(([, h]) => h));
     const LW = library.clientWidth;
@@ -137,21 +137,15 @@ function initShelfPhysics(section) {
     else k = 1.05;
     H = maxH * k;
     const pad = fits.matches ? LW * 0.004 : 18;
-    // phones: the row is longer than the screen, with room to spare
+    // phones: the row is longer than the screen, with room to spare (and,
+    // once the vase is placed, room for its orchids at the end)
     W = fits.matches ? LW : sumW * k * 1.3 + pad * 2;
     library.style.setProperty('--k', k.toFixed(4));
     library.style.height = `${H.toFixed(1)}px`;
-    shelf.style.width = `${W.toFixed(1)}px`;
     shelf.style.height = `${H.toFixed(1)}px`;
 
     engine = M.Engine.create({ positionIterations: 20, velocityIterations: 14, constraintIterations: 4, enableSleeping: true });
     engine.gravity.scale = G;
-    const wall = { isStatic: true, friction: 0.6, frictionStatic: 1.3 };
-    M.Composite.add(engine.world, [
-      M.Bodies.rectangle(W / 2, H + 100, W * 4, 200, wall), // the shelf
-      M.Bodies.rectangle(-100, H / 2 - 2000, 200, H + 4000, wall),
-      M.Bodies.rectangle(W + 100, H / 2 - 2000, 200, H + 4000, wall),
-    ]);
 
     // the row, left to right, each book a hair clear of the next, with one
     // leaning in the middle
@@ -186,8 +180,15 @@ function initShelfPhysics(section) {
     vaseBody = vasePot = null;
     if (vaseOn) {
       const f = vaseFit();
-      vh = H * 1.45; vw = Math.max(LW * 0.34, vh * 0.78);
+      // on phones the same vase stands a little smaller beside the books, so
+      // the whole arrangement fits on one screen, and its canvas is wider
+      // (more of the scene, not bigger) so the sprays leaning right fit in it
+      vh = H * (fits.matches ? 1.45 : 1.3);
+      vw = fits.matches ? Math.max(LW * 0.34, vh * 0.78) : vh * 1.2;
       const bw = Math.max(40, (f.axis - f.edge) * 2 * vw), bh = Math.max(40, (f.foot - f.rim) * vh);
+      // it stands just past the last book; on phones the shelf runs on far
+      // enough that its orchids, leaning right, are never cut off
+      if (!fits.matches) W = Math.max(W, x + 26 + bw / 2 + (1 - f.axis) * vw + pad);
       const cx = Math.min(W - bw / 2 - 4, x + 26 + bw / 2);
       const footH = bh * 0.22;
       vasePot = M.Bodies.rectangle(cx, H - bh / 2 - 0.2, bw, bh, { density: 0.003 });
@@ -203,6 +204,13 @@ function initShelfPhysics(section) {
     } else if (vase) {
       vase.style.width = vase.style.height = vase.style.transform = '';
     }
+    shelf.style.width = `${W.toFixed(1)}px`;
+    const wall = { isStatic: true, friction: 0.6, frictionStatic: 1.3 };
+    M.Composite.add(engine.world, [
+      M.Bodies.rectangle(W / 2, H + 100, W * 4, 200, wall), // the shelf
+      M.Bodies.rectangle(-100, H / 2 - 2000, 200, H + 4000, wall),
+      M.Bodies.rectangle(W + 100, H / 2 - 2000, 200, H + 4000, wall),
+    ]);
     things = vaseBody ? [...bodies, vaseBody] : bodies;
     // let it settle before it is shown
     for (let n = 0; n < 360; n++) M.Engine.update(engine, STEP);
@@ -217,6 +225,9 @@ function initShelfPhysics(section) {
     } else {
       library.style.removeProperty('--lift');
     }
+    // the vase is placed from the corner of the box it sits in, which is
+    // not the shelf's on phones (the scroller, padded above the shelf)
+    at = vase && vase.offsetParent === shelf.offsetParent ? { x: shelf.offsetLeft, y: shelf.offsetTop } : { x: 0, y: 0 };
     paint();
   }
 
@@ -232,7 +243,7 @@ function initShelfPhysics(section) {
       const f = vaseFit();
       const { x, y } = vasePot.position;
       const ox = f.axis * vw, oy = (f.foot - (f.foot - f.rim) / 2) * vh;
-      vase.style.transform = `translate(${(x - ox).toFixed(1)}px, ${(y - oy).toFixed(1)}px) rotate(${vaseBody.angle.toFixed(4)}rad)`;
+      vase.style.transform = `translate(${(x - ox + at.x).toFixed(1)}px, ${(y - oy + at.y).toFixed(1)}px) rotate(${vaseBody.angle.toFixed(4)}rad)`;
     }
   }
 
@@ -243,6 +254,7 @@ function initShelfPhysics(section) {
     let n = 0;
     while (acc >= STEP && n++ < 12) {
       if (held) hand();
+      keel();
       M.Engine.update(engine, STEP);
       acc -= STEP;
     }
@@ -267,6 +279,17 @@ function initShelfPhysics(section) {
     else { raf = 0; last = 0; acc = 0; }
   }
   const wake = () => { if (!raf) raf = requestAnimationFrame(frame); };
+
+  /* ---- the vase's weighted foot ---- */
+  // the vase carries its weight low in a rounded foot, like a weighted toy:
+  // tipped and let go, it rocks back upright unless something holds it over
+  function keel() {
+    if (!vaseBody || vaseBody.isSleeping || held?.body === vaseBody) return;
+    const weight = vaseBody.mass * G, k = weight * vaseBody.h * 0.9;
+    // and the rocking dies away quickly, without swinging past upright
+    const w = M.Body.getAngularVelocity(vaseBody) / BASE;
+    vaseBody.torque += -k * Math.sin(vaseBody.angle) - 1.6 * Math.sqrt(k * vaseBody.inertia) * w;
+  }
 
   /* ---- the hand ---- */
   const toWorld = (cx, cy) => {
@@ -300,18 +323,20 @@ function initShelfPhysics(section) {
     // Held below its middle, the book stands on the hand like an inverted pendulum: gravity
     // tips it by weight × (how far below the middle) per radian, so the wrist stiffens by more than that.
     const below = Math.max(0, held.local.y);
-    const kθ = weight * (GRIP * b.h + 2.5 * below), cθ = 2 * Math.sqrt(kθ * b.inertia);
-    const cap = weight * (GRIP_MAX * b.h + below);
+    // a vase is held round its body, upright, and does not swing in the hand
+    const firm = b.isVase ? 3 : 1;
+    const kθ = firm * weight * (GRIP * b.h + 2.5 * below), cθ = 2 * Math.sqrt(kθ * b.inertia);
+    const cap = firm * weight * (GRIP_MAX * b.h + below);
     const tq = -kθ * (b.angle - held.angle0) - cθ * w;
     b.torque += Math.max(-cap, Math.min(cap, tq));
-    held.angle0 += (b.angle - held.angle0) * 0.004;
+    if (!b.isVase) held.angle0 += (b.angle - held.angle0) * 0.004;
   }
   function pickUp(body, cx, cy) {
     if (!body) return;
     const p = toWorld(cx, cy);
     const dx = p.x - body.position.x, dy = p.y - body.position.y;
     const c = Math.cos(-body.angle), s = Math.sin(-body.angle);
-    held = { body, el: body.el, local: { x: dx * c - dy * s, y: dx * s + dy * c }, client: { x: cx, y: cy }, angle0: body.angle };
+    held = { body, el: body.el, local: { x: dx * c - dy * s, y: dx * s + dy * c }, client: { x: cx, y: cy }, angle0: body.isVase ? 0 : body.angle };
     body.el.classList.add('is-held');
     section.querySelectorAll('.book.is-open').forEach((b) => b.classList.remove('is-open'));
     M.Sleeping.set(body, false);
