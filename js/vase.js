@@ -67,6 +67,7 @@ export function initVase(root) {
       }
     });
     // [yaw, height, lean to the right, depth]: every spray shows its blossoms
+    const holders = [];
     [[0, 0, 0.16, 0.04], [-0.6, -0.02, 0.02, -0.04], [0.4, -0.01, 0.3, 0]].forEach(([yaw, dy, lean, dz], i) => {
       const holder = new THREE.Group();
       const s = i ? spray.clone() : spray;
@@ -76,6 +77,24 @@ export function initVase(root) {
       holder.rotation.set(0, yaw, -lean, 'ZYX');
       holder.scale.setScalar(1 - i * 0.12);
       group.add(holder);
+      holders.push({ holder, lean, give: 1 + i * 0.35 });
+    });
+
+    /* ---- the sprays sway a little when the vase is moved (library.js
+       reports its sideways acceleration): each stem a springy pendulum
+       rooted in the rim, the longer-leaning ones giving more ---- */
+    let sway = 0, swayV = 0, stop = null;
+    const settle = (dt) => {
+      const s = Math.min(0.05, dt);
+      swayV += (-60 * sway - 7 * swayV) * s;
+      sway += swayV * s;
+      for (const h of holders) h.holder.rotation.z = -h.lean + sway * h.give;
+      if (Math.abs(sway) < 1e-4 && Math.abs(swayV) < 1e-3) { sway = swayV = 0; stop?.(); stop = null; }
+    };
+    root.addEventListener('vase-motion', (e) => {
+      // pushed one way, the blossoms lag the other
+      swayV += Math.max(-0.6, Math.min(0.6, e.detail.ax * 9));
+      if (!stop) stop = viewer.addTicker(settle);
     });
     group.updateMatrixWorld(true);
     // tell the shelf (library.js) where the body of the vase is in the
