@@ -1,0 +1,20 @@
+{
+  "name": "bloomymarsh-tools",
+  "private": true,
+  "type": "module",
+  "description": "Offline asset pipeline and checks for the static site. The site itself has no build step.",
+  "scripts": {
+    "models": "node process-models.mjs",
+    "vase": "node process-vase.mjs",
+    "lint": "cd .. && eslint js tools",
+    "test": "node check-site.mjs"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "meshoptimizer": "^1.2.0",
+    "sharp": "^0.35.6",
+    "three": "^0.170.0"
+  }
+}

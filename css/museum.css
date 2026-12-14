@@ -1,0 +1,881 @@
+/* ==========================================================================
+   Bloomy ✦ Marsh — a hand-drawn personal museum
+   ========================================================================== */
+
+@font-face { font-family: "Fraunces"; src: url("../assets/fonts/Fraunces-latin.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Amperzand"; src: url("../assets/fonts/Amperzand.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Noe Display"; src: url("../assets/fonts/Noe-Display-Bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Noe Display"; src: url("../assets/fonts/Noe-Display-Regular-Italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "Noe Text"; src: url("../assets/fonts/Noe-Text-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+
+:root {
+  --paper: #f4f3ef;
+  --paper-2: #fbfaf6;
+  --ink: #1f1e1c;
+  --ink-soft: #5d5b56;
+  --ink-w: 1.4px;
+  --accent: #e8870e;
+  --footer: #f7a21b;
+  --serif: "Noe Text", "Newsreader", Georgia, serif;
+  --display: "Noe Display", "Noe Text", Georgia, serif;
+  --italic: "Noe Display", Georgia, serif;
+  /* wobbly hand-drawn border, replaced with a generated one by main.js */
+  --sketch-border: none;
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 16px;
+  line-height: 1.5;
+  overflow-x: hidden;
+}
+
+a { color: inherit; text-decoration: none; }
+a:hover { color: var(--accent); }
+::selection { color: #fff; background: var(--accent); }
+
+:focus-visible { outline: 2px dashed var(--accent); outline-offset: 3px; border-radius: 2px; }
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.skip-link {
+  position: absolute; left: 12px; top: -60px; z-index: 100;
+  background: var(--paper-2); padding: 8px 14px; border: var(--ink-w) solid var(--ink);
+}
+.skip-link:focus { top: 12px; }
+
+.svg-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+
+/* pop-up boxes: outlined with the traced label card (added in main.js),
+   the paper filling just inside its line */
+.js .sketch-box {
+  isolation: isolate;
+  background: linear-gradient(var(--paper-2), var(--paper-2)) 3px 3px / calc(100% - 6px) calc(100% - 6px) no-repeat;
+}
+html:not(.js) .sketch-box { border: var(--ink-w) solid var(--ink); }
+
+/* ---------- ink (every illustrated line) ---------- */
+.ink {
+  stroke: var(--ink);
+  stroke-width: var(--ink-w);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.ink.thin { stroke-width: 1px; }
+.ink.faint { stroke-opacity: 0.38; }
+.ink.dash { stroke-dasharray: 3 5; }
+.blush { stroke: none; opacity: 0.8; }
+.boil { filter: url(#boil); }
+.boil-text { filter: url(#boil-text); }
+
+/* traced artwork (js/traced.js): lines only, drawn with the same pen */
+svg[data-trace] { overflow: visible; }
+.label-art { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
+.board-art { display: none; }
+
+/* the site's one arrow: a hand-drawn stroke, inked in the text colour */
+.arw {
+  display: inline-block;
+  width: 1.45em;
+  height: 0.66em;
+  vertical-align: -0.04em;
+  background: currentColor;
+  -webkit-mask: url("../assets/img/arrow.svg") center / contain no-repeat;
+  mask: url("../assets/img/arrow.svg") center / contain no-repeat;
+}
+.arw-l { transform: scaleX(-1); }
+.arw-up { width: 0.66em; height: 1.2em; -webkit-mask: none; mask: none; background: none; position: relative; }
+.arw-up::before {
+  content: "";
+  position: absolute;
+  left: 50%; top: 50%;
+  width: 1.2em; height: 0.55em;
+  transform: translate(-50%, -50%) rotate(-90deg);
+  background: currentColor;
+  -webkit-mask: url("../assets/img/arrow.svg") center / contain no-repeat;
+  mask: url("../assets/img/arrow.svg") center / contain no-repeat;
+}
+
+.arrow {
+  font-size: 1.15em;
+  line-height: 1;
+  padding: 0.25em 0.35em;
+  border-radius: 50%;
+  transition: color 0.2s, transform 0.2s;
+}
+.arrow:hover { color: var(--accent); transform: scale(1.15); }
+.arrow:active { transform: scale(0.9); }
+
+/* ==========================================================================
+   1 · HOME — the hall
+   ========================================================================== */
+
+.home { position: relative; }
+
+.hall-stage {
+  position: relative;
+  width: 100%; /* the hall runs edge to edge; its ceiling is cropped */
+  aspect-ratio: 1000 / 465;
+  container-type: inline-size;
+}
+
+/* Layers, back to front: the title; the paper of the walls and floor (which
+   slides up over the title as the page scrolls); the specimen table; the
+   hall's ink and its visitors; the sign's links */
+.hall-scroll { position: absolute; inset: 0; pointer-events: none; }
+.hall-backdrop { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; overflow: visible; fill: var(--paper); }
+.hall-scroll .hall { position: relative; z-index: 4; }
+/* the hall's ink lies over the specimen table (visitors walk in front of
+   it); only the map takes the pointer */
+.hall { pointer-events: none; }
+.hall-fill { fill: none; stroke: none; }
+.hall { display: block; width: 100%; height: 100%; overflow: visible; }
+
+.masthead {
+  position: sticky;
+  top: 1.67cqw;
+  margin: 1.67cqw auto 0;
+  text-align: center;
+  z-index: 1;
+  width: max-content;
+}
+.title {
+  font-family: "Amperzand", var(--display);
+  font-weight: 400;
+  font-size: clamp(30px, 3.6cqw, 58px);
+  line-height: 1.2;
+  margin: 0;
+  letter-spacing: 0.01em;
+}
+.spark { display: inline-block; min-width: 0.9em; }
+.byline {
+  margin: 0.9cqw 0 0;
+  font-size: clamp(12px, 1.15cqw, 17px);
+}
+.byline a {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-size: 0% 1px;
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  transition: background-size 0.3s, color 0.2s;
+}
+.byline a:hover, .byline a:focus-visible { background-size: 100% 1px; }
+
+/* item 6 — the hanging sign */
+.wayfinding {
+  position: absolute;
+  left: 73.6%;
+  top: 22.8%;
+  width: 10.8%;
+  height: 13.6%;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.45em;
+  font-size: clamp(11px, 1.42cqw, 24px);
+  line-height: 1.05;
+}
+.wayfinding a { transition: color 0.2s, transform 0.2s; display: block; }
+.wayfinding .arw { width: 1.2em; }
+.wayfinding a:hover { transform: translateX(3px); }
+
+/* the hijab portrait: a link; hovering scribbles an orange crayon wash in */
+.hall .portrait-link { pointer-events: auto; cursor: pointer; }
+.portrait-link:focus { outline: none; }
+.portrait-link:focus-visible { outline: 2px solid var(--ink); }
+.portrait-link .scribble {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 22;
+  stroke-linecap: butt; /* no dot left over when hidden */
+  stroke-linejoin: round;
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 0.9s cubic-bezier(.4, .1, .3, 1);
+}
+.portrait-link:hover .scribble,
+.portrait-link:focus-visible .scribble { stroke-dashoffset: 0; }
+.crayon { filter: url(#crayon-edge); }
+.butterfly .ink { stroke-width: 0.8px; }
+
+/* item 7 — specimen display: a small table standing against the front wall,
+   its feet just in front of the skirting line */
+.specimen {
+  position: absolute;
+  left: 6.3%;
+  width: 15%;
+  top: 54%;
+  bottom: 6.1%;
+  margin: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.specimen-label {
+  display: flex;
+  align-items: center;
+  gap: 0.5cqw;
+  font-size: clamp(9px, 0.86cqw, 15px);
+}
+.label-card {
+  width: 8.6em;
+  min-height: 5.75em;
+  padding: 0.45em 0.75em;
+  position: relative;
+  isolation: isolate;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.label-title { margin: 0; font-size: 1.12em; line-height: 1.15; transition: opacity 0.25s; }
+.label-species { margin: 0.25em 0 0; font-family: var(--italic); font-size: 0.66em; color: var(--ink-soft); line-height: 1.25; }
+
+/* the head stands on the table (over its top), still behind the visitors */
+.specimen-stage { position: relative; z-index: 1; flex: 1; width: 130%; min-height: 0; margin-bottom: -14%; } /* reaches down over the table top, so the head is never cut off by it */
+.specimen-stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: grab;
+  touch-action: pan-y;
+  transition: opacity 0.22s;
+}
+.specimen-stage canvas.grabbing { cursor: grabbing; }
+.specimen-stage canvas:focus-visible { outline-offset: -4px; }
+.specimen-stage.is-glitching canvas { animation: glitch-jolt 0.42s steps(1, end) infinite; }
+@keyframes glitch-jolt {
+  0% { transform: none; clip-path: none; }
+  12% { transform: translate(-6px, 0); clip-path: inset(18% 0 52% 0); }
+  24% { transform: translate(5px, 1px); clip-path: inset(62% 0 8% 0); }
+  36% { transform: translate(-2px, 0); clip-path: none; }
+  52% { transform: translate(8px, -1px); clip-path: inset(34% 0 40% 0); }
+  64% { transform: none; clip-path: inset(0 0 72% 0); }
+  80% { transform: translate(-4px, 0); clip-path: none; }
+}
+/* the projector's beam, rising from the table top to the hologram */
+.specimen-stage::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 44%;
+  height: 72%;
+  transform: translateX(-50%);
+  clip-path: polygon(42% 100%, 58% 100%, 100% 0, 0 0);
+  background: linear-gradient(to top, rgba(31, 30, 28, 0.2), rgba(31, 30, 28, 0.04) 70%, transparent);
+  pointer-events: none;
+  animation: beam 3.2s ease-in-out infinite;
+}
+@keyframes beam { 50% { opacity: 0.7; } }
+
+.table { position: relative; z-index: 0; width: 65%; height: auto; aspect-ratio: 259 / 172; display: block; margin-top: -1%; user-select: none; }
+
+/* ==========================================================================
+   Plaques (section titles)
+   ========================================================================== */
+
+.plaque { text-align: center; margin: 0 auto 2rem; padding: 0 1rem; }
+/* section titles wait on a lower layer; the section's content slides up
+   over them as the page scrolls */
+.papers > .plaque { position: sticky; top: 16vh; z-index: 1; }
+/* the gallery: its title is covered by the frame (phones) or by the label
+   (desktop, js/exhibits.js) as the page scrolls */
+.gallery-head { position: relative; z-index: 1; }
+.exhibit { position: relative; z-index: 2; }
+.library { isolation: isolate; }
+.spine { background: var(--paper); }
+.plaque h2 { margin: 0.1rem 0 0; font-family: var(--display); font-weight: 700; font-size: clamp(1.8rem, 3.2vw, 2.6rem); line-height: 1.1; }
+.papers .plaque { margin-bottom: 1.2rem; }
+/* the book row only scrolls sideways on phones */
+
+
+/* "Gallery of Play", "Library of Curiosity": plain serif with an italic
+   "of", on one line */
+.plaque h2.duo {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(2.6rem, 4.3vw, 4.4rem);
+  line-height: 0.98;
+  letter-spacing: -0.01em;
+}
+.duo > span { display: inline; }
+/* the gallery's title stays quieter than the games' own titles */
+.games .plaque h2.duo { font-size: clamp(1.9rem, 3.4vw, 3.2rem); }
+.duo i.of { font-family: "Amperzand", var(--italic); font-style: normal; font-size: 0.8em; letter-spacing: 0; }
+.gallery-hint { margin: 0.7rem 0 0; font-size: 0.95rem; }
+.for-narrow { display: none; }
+@media (max-width: 899px) {
+  .plaque h2.duo { font-size: clamp(1.6rem, 7vw, 2.2rem); line-height: 1.1; }
+  .duo > span { display: inline; }
+  .gallery-hint { margin-top: 0.3rem; font-size: 0.75rem; line-height: 1.35; }
+  .for-wide { display: none; }
+  .for-narrow { display: inline; }
+  p.for-narrow { display: block; }
+}
+
+/* ==========================================================================
+   2 · GAMES — framed exhibits with parallax
+   ========================================================================== */
+
+.games { padding: clamp(2rem, 6vh, 5rem) 0 1rem; scroll-margin-top: 0; }
+
+/* One frame holds every project; the exhibits overlap in the same grid
+   cells and only the active one's label shows (js/exhibits.js). */
+.exhibits-stage { display: grid; margin: 0 auto; }
+.gallery-head .gallery-hint { margin-top: 0.4rem; }
+/* the frame's body is paper too, under every exhibit's pane (not its ornaments) */
+.exhibit:first-of-type .frame-box::before { content: ""; position: absolute; inset: 7.5% 4% 7.5% 4%; background: var(--paper); }
+.exhibit {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-row: 1 / 3;
+  grid-template-columns: subgrid;
+  grid-template-rows: subgrid;
+  pointer-events: none;
+  gap: 0;
+}
+.exhibit-media { grid-column: 1; grid-row: 1 / -1; display: flex; justify-content: center; align-items: center; }
+.exhibit-info { grid-column: 2; grid-row: 2; align-self: start; }
+
+.frame-box {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 929 / 613;
+}
+/* the illustrated frame (traced from tools/art/frame.png); its opening is
+   x 61–868, y 73–538 of 929 × 613 */
+.frame-art { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; pointer-events: none; user-select: none; }
+.frame-window {
+  position: absolute;
+  left: 6.3%;
+  top: 11.5%;
+  width: 87.4%;
+  height: 76.6%;
+  overflow: hidden;
+  clip-path: inset(0);
+}
+.media-pane { position: absolute; inset: 0; overflow: hidden; will-change: transform; }
+.media-pane > * {
+  position: absolute;
+  inset: -9% 0;
+  width: 100%;
+  height: 118%;
+  display: block;
+}
+.media { object-fit: cover; }
+.is-contain .media { object-fit: contain; background: transparent; }
+.illustration { background: var(--paper-2); }
+.illustration svg { width: 100%; height: 100%; display: block; }
+
+.yt { cursor: pointer; overflow: hidden; background: #1f1e1c; }
+.yt img { width: 100%; height: 100%; object-fit: cover; display: block; filter: grayscale(0.35); transition: filter 0.3s, transform 0.4s; }
+.yt:hover img, .yt:focus-visible img { filter: none; transform: scale(1.02); }
+.yt-play {
+  position: absolute;
+  left: 50%; top: 50%;
+  width: 76px; height: 76px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--paper-2);
+  border: var(--ink-w) solid var(--ink);
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.25);
+}
+.yt-play::after {
+  content: "";
+  position: absolute;
+  left: 31px; top: 23px;
+  border-left: 24px solid var(--ink);
+  border-top: 15px solid transparent;
+  border-bottom: 15px solid transparent;
+}
+.yt:hover .yt-play { background: var(--accent); }
+.media-pane iframe { border: 0; inset: 0; height: 100%; }
+
+.museum-label {
+  position: relative;
+  isolation: isolate;
+  padding: 1.5rem 1.45rem 1.35rem;
+  /* paper just inside its traced line, so it covers what it passes over */
+  background: linear-gradient(var(--paper), var(--paper)) 4px 4px / calc(100% - 8px) calc(100% - 8px) no-repeat;
+}
+.ctas { position: relative; }
+.museum-label h3 {
+  margin: 0 0 0.6rem;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 1.25rem;
+  line-height: 1.2;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.label-desc {
+  margin: 0 0 0.55rem;
+  font-family: var(--italic);
+  font-style: italic;
+  font-size: 0.84rem;
+  line-height: 1.42;
+}
+.label-desc i { font-style: inherit; }
+.label-meta {
+  margin: 0.75rem 0 0;
+  font-size: 0.7rem;
+  line-height: 1.35;
+  color: var(--ink-soft);
+}
+
+.ctas { list-style: none; margin: 0.9rem 0 0; padding: 0 0.3rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.35rem 1rem; }
+.ctas a {
+  font-size: 1.05rem;
+  display: inline-flex;
+  gap: 0.35em;
+  align-items: baseline;
+  transition: color 0.2s;
+}
+.ctas a span { display: inline-block; transition: transform 0.25s; }
+.ctas a:hover span, .ctas a:focus-visible span { transform: translateX(5px); }
+
+
+.js .exhibit:not(:first-of-type) .frame-art { display: none; }
+.js .exhibit-info {
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 0.45s, transform 0.45s, visibility 0s 0.45s;
+  visibility: hidden;
+}
+.js .exhibit.is-active .exhibit-info {
+  opacity: 1;
+  transform: none;
+  visibility: visible;
+  transition: opacity 0.45s 0.1s, transform 0.45s 0.1s;
+  pointer-events: auto;
+}
+.exhibit.is-active .frame-window { pointer-events: auto; }
+html:not(.js) .exhibit { grid-row: auto; }
+
+/* previous / next buttons: there for the keyboard, shown when focused */
+.exhibit-nav {
+  grid-column: 2;
+  grid-row: 3;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.6rem;
+}
+.exhibit-nav:not(:focus-within) {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+.counter { margin: 0; font-family: var(--italic); font-style: italic; color: var(--ink-soft); min-width: 3.2em; text-align: center; }
+
+/* desktop: frame on the left; title, label and links on the right. The
+   media scrolls vertically through the frame. */
+@media (min-width: 900px) {
+  /* the label column starts where the museum sign does (64.4% across
+     the hall, which runs the full width) */
+  .games { container-type: inline-size; }
+  .exhibits-stage {
+    height: 100vh;
+    min-height: 560px;
+    padding: 6vh 8cqw 6vh 6cqw;
+    grid-template-columns: minmax(0, 1fr) 27.6cqw;
+    grid-template-rows: auto auto auto;
+    column-gap: clamp(32px, 6.5vw, 100px);
+    align-content: center;
+  }
+  /* the stage holds still for a stretch of scrolling while the label rises
+     over the title (--cover 0 → 1, set by js/exhibits.js) */
+  .games { padding: 0; height: 145vh; }
+  .exhibits { position: sticky; top: 0; }
+  .gallery-head { grid-column: 2; grid-row: 1; align-self: end; text-align: center; margin-bottom: 9vh; }
+  .gallery-head .gallery-hint { font-size: 1rem; text-wrap: balance; }
+  .exhibit-info { translate: 0 calc(var(--cover, 0) * var(--lift, 0px) * -1); }
+  .frame-box { width: min(100%, calc((100vh - 22vh) * 929 / 613)); }
+  .exhibits-stage { touch-action: pan-y; }
+}
+/* every screen: the media slides sideways through the frame, dragged by a
+   finger or the mouse */
+.media-pane > * { inset: 0 -9%; width: 118%; height: 100%; }
+.js .media-pane { transform: translate3d(calc(var(--offset, 0) * 100%), 0, 0); }
+.js .media-pane > * { transform: translate3d(calc(var(--offset, 0) * -14%), 0, 0); }
+.js .frame-box { cursor: grab; }
+.js .frame-box:active { cursor: grabbing; }
+.gallery-head { transition: opacity 0.25s ease; }
+.gallery-head.is-gone { opacity: 0; }
+
+/* phones and tablets: title, frame, label, links stacked; the media slides
+   sideways through the frame */
+@media (max-width: 899px) {
+  .exhibits-stage {
+    max-width: 640px;
+    padding: 0 5vw;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto;
+    touch-action: pan-y;
+  }
+  /* the title sits near the top of the screen so the frame, label, links
+     and hint all fit below it; the frame then slides over it */
+  .games { padding-top: 0; min-height: 100svh; }
+  .gallery-head { grid-column: 1; grid-row: 1; text-align: center; position: sticky; top: 0.6rem; margin: 0.6rem 0 0.4rem; }
+  .exhibit { grid-row: 2 / 4; }
+  .exhibit-media { grid-row: 1; }
+  .exhibit-info { grid-column: 1; grid-row: 2; margin-top: 0.6rem; }
+  .exhibit-nav { grid-column: 1; grid-row: 4; justify-content: center; }
+}
+
+/* ==========================================================================
+   3 · COURSES & PAPERS — the library
+   ========================================================================== */
+
+.papers { padding: clamp(4rem, 10vh, 8rem) 0 0; position: relative; }
+
+.library {
+  --k: 1.08; /* set to fit the page by js/library.js */
+  --vase-w: clamp(230px, 34vw, 600px);
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-start;
+  margin: 0;
+  padding: 0 0 0 0.4vw;
+}
+
+.shelf {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  align-items: flex-end;
+  min-width: 0;
+}
+
+.book {
+  position: relative;
+  width: calc(var(--w) * 1px * var(--k));
+  height: calc(var(--h) * 1px * var(--k));
+  flex: none;
+  transform-origin: 100% 100%; /* books tip over their bottom-right edge */
+}
+.spine {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform-origin: 50% 100%;
+  color: var(--ink);
+}
+.spine-art { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; user-select: none; }
+.book + .book { margin-left: -2px; }
+.spine-title {
+  /* printed on the spine: sits in the cleared panel of the traced artwork */
+  position: absolute;
+  left: var(--tx, 14%);
+  top: var(--ty, 15%);
+  width: var(--tw, 72%);
+  height: var(--th, 60%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  writing-mode: vertical-rl;
+  font-family: "Fraunces", var(--display);
+  font-variation-settings: "SOFT" 100, "WONK" 1, "opsz" 24;
+  font-weight: 560;
+  font-size: var(--fs, 13px);
+  line-height: 1.04;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--ink);
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+a.spine:hover, button.spine:hover { color: var(--ink); }
+
+
+.book-card {
+  position: absolute;
+  bottom: calc(100% + 26px);
+  left: 50%;
+  z-index: 5;
+  width: 250px;
+  padding: 0.7rem 0.85rem;
+  background: var(--paper-2);
+  transform: translate(-50%, 8px);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.25s, transform 0.25s, visibility 0s 0.25s;
+  pointer-events: none;
+  text-align: left;
+  rotate: calc(var(--lean, 0rad) * -1); /* stays level while its book leans */
+}
+.book.card-l .book-card { left: 0; transform: translate(0, 8px); }
+.book.card-r .book-card { left: auto; right: 0; transform: translate(0, 8px); }
+.book:hover .book-card,
+.book:focus-within .book-card,
+.book.is-open .book-card {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+  transition: opacity 0.25s, transform 0.25s;
+}
+.book.card-l:is(:hover, :focus-within, .is-open) .book-card,
+.book.card-r:is(:hover, :focus-within, .is-open) .book-card { transform: none; }
+.card-title { margin: 0 0 0.35rem; font-family: var(--display); font-weight: 700; font-size: 0.98rem; line-height: 1.2; }
+.card-desc { margin: 0; font-family: var(--italic); font-style: italic; font-size: 0.82rem; line-height: 1.4; }
+.card-meta { margin: 0.45rem 0 0; font-size: 0.68rem; color: var(--ink-soft); }
+
+.vase {
+  flex: none;
+  width: var(--vase-w);
+  aspect-ratio: 0.6;
+  position: relative;
+  z-index: 2;
+  /* js/library.js sizes it and pulls it in so its body stands on the
+     shelf, right against the last book */
+  margin: 0 0 calc(var(--vase-w) * -0.02) calc(var(--vase-w) * -0.34);
+}
+.vase canvas { width: 100%; height: 100%; display: block; cursor: grab; touch-action: pan-y; }
+.vase canvas.grabbing { cursor: grabbing; }
+@media (min-width: 900px) {
+  .vase { touch-action: none; }
+  .vase canvas { touch-action: none; }
+  .vase.is-dragging canvas { cursor: grabbing; }
+}
+/* the shelf as a physics world (js/library.js): every book is placed by
+   its body; the vase stands on the shelf, its orchids drawn over the books */
+.papers { overflow-x: clip; }
+.book-notes { position: absolute; left: 0; top: 0; }
+.library.is-physical { display: block; padding: 0; overflow: visible; touch-action: pan-y; }
+.library.is-physical .shelf { position: relative; display: block; }
+.library.is-physical .book { position: absolute; left: 0; top: 0; margin: 0; transform-origin: 50% 50%; z-index: 2; cursor: grab; }
+.library.is-physical .vase { position: absolute; left: 0; top: 0; margin: 0; z-index: 5; pointer-events: none; }
+.library.is-physical .vase canvas { pointer-events: none; }
+.vase-hit { position: absolute; pointer-events: auto; cursor: grab; touch-action: none; }
+.vase.is-dragging .vase-hit { cursor: grabbing; }
+.book.is-held { z-index: 4; cursor: grabbing; }
+.book.is-held .book-card { display: none; }
+.shelf .spine { -webkit-user-drag: none; user-select: none; -webkit-touch-callout: none; }
+
+/* ==========================================================================
+   Footer
+   ========================================================================== */
+
+.site-footer {
+  position: relative;
+  background: var(--footer);
+  display: grid;
+  grid-template-columns: clamp(220px, 23vw, 330px) minmax(0, 1.6fr) minmax(0, 0.6fr);
+  column-gap: 4vw;
+  padding: 2rem 5vw 0 1vw;
+  font-size: 0.86rem;
+}
+.site-footer .about { grid-column: 2; grid-row: 1; padding-bottom: 1.4rem; }
+.site-footer .contact { grid-column: 3; grid-row: 1; padding-bottom: 1.4rem; }
+/* the portrait stands on the black credits band */
+.portrait {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: end;
+  justify-self: start;
+  height: clamp(200px, 21vw, 300px);
+  width: auto;
+  display: block;
+  filter: grayscale(1) contrast(1.08) brightness(1.02);
+  transition: filter 0.45s ease;
+}
+.portrait:hover { filter: none; }
+.site-footer h2 { margin: 0 0 0.7rem; font-family: var(--serif); font-weight: 400; font-size: 1.35rem; }
+.about p { margin: 0 0 0.6rem; max-width: 60ch; }
+.contact ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
+.contact a:hover { color: #fff; }
+.site-footer a:focus-visible { outline-color: var(--ink); }
+.credits {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  margin: 0 -5vw 0 -1vw;
+  padding: 1rem 5vw 1.1rem calc(1vw + 1rem);
+  font-size: 0.68rem;
+  line-height: 1.5;
+  background: #111;
+  color: #fff;
+}
+
+/* ==========================================================================
+   Visitors (item 11)
+   ========================================================================== */
+
+#visitors { pointer-events: none; }
+.visitor-group { will-change: transform; }
+#visitors .react .ink { stroke-width: 1.8px; vector-effect: none; }
+/* frame-by-frame walking: four drawn poses, one visible at a time */
+.visitor-group .fr,
+.visitor-group .stand { visibility: hidden; }
+.visitor-group .fr { animation: walk-frame 0.72s linear infinite; animation-delay: calc(var(--delay, 0s) + var(--fd, 0s)); }
+.visitor-group.paused .fr { animation: none; visibility: hidden; }
+.visitor-group.paused .stand { visibility: visible; }
+.visitor-group .react { opacity: 0; transition: opacity 0.4s; }
+.visitor-group.paused .react { opacity: 1; }
+@keyframes walk-frame { 0% { visibility: visible; } 25%, 100% { visibility: hidden; } }
+
+/* ==========================================================================
+   Tablet & mobile: reorganise, don't just shrink
+   ========================================================================== */
+
+@media (max-width: 760px) {
+  /* the first screen: the title at the top, the hall standing at the bottom */
+  /* the first screen: the title waits a third of the way down on a lower
+     layer; scrolling slides the hall up over it while it stays still */
+  .hall-stage {
+    aspect-ratio: auto;
+    display: flex;
+    flex-direction: column;
+    min-height: 100svh; /* the first screen holds only the title and the hall */
+    container-type: normal;
+  }
+  /* paper below the hall, so the title never shows again under it */
+  .hall-stage::after { content: ""; flex: 1; position: relative; z-index: 2; background: var(--paper); margin-top: -1px; }
+  .hall-fill { fill: var(--paper); }
+  .hall-backdrop { display: none; }
+  .masthead {
+    position: sticky;
+    top: 31svh;
+    margin-top: 31svh;
+    transform: none;
+    left: auto;
+    padding: 0 1rem 0.6rem;
+    width: auto;
+    z-index: 1;
+  }
+  .title { font-size: clamp(30px, 9.5vw, 46px); }
+  .byline { margin-top: 0.4rem; font-size: 0.95rem; }
+
+  /* phones: one fixed view of the hall's far end — no panning, no sign,
+     no specimen table */
+  .wayfinding, .specimen { display: none; }
+  .hall-scroll {
+    position: relative;
+    inset: auto;
+    z-index: 2;
+    width: 100%;
+    overflow: hidden;
+  }
+  /* the hall is drawn 1000 wide; show x ≈ 465–985 and crop the ceiling */
+  .hall { width: 192vw; height: auto; display: block; margin: -21vw 0 0 -89vw; }
+  .hall .sign { display: none; }
+
+  /* the books stand in one row that is swiped sideways */
+  .library {
+    --k: 1.05;
+    justify-content: flex-start;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    padding: 40px 6vw 0;
+  }
+  .library::-webkit-scrollbar { display: none; }
+  /* one screen: the title at the top, the books standing at the bottom,
+     with room above them to lift a book out */
+  .papers { min-height: 100svh; display: flex; flex-direction: column; justify-content: space-between; padding-top: 1rem; }
+  .papers > .plaque { top: 1rem; }
+  /* the row scrolls natively; the scroller reaches up over the title
+     (--lift, set by library.js) so a lifted book stays in view */
+  .library.is-physical {
+    overflow-x: auto; overflow-y: hidden;
+    padding: var(--lift, 0px) 0 0; margin-top: calc(-1 * var(--lift, 0px));
+    position: relative; z-index: 2;
+    touch-action: pan-x pan-y;
+  }
+  .shelf {
+    flex-wrap: nowrap;
+    background-image: linear-gradient(var(--ink), var(--ink));
+    background-size: 100% var(--ink-w);
+    background-repeat: no-repeat;
+    background-position: 0 100%;
+  }
+  /* On phones the card becomes a fixed note at the bottom of the screen,
+     so it never pokes past the viewport edge (js/library.js moves the
+     cards out of the books, which are transformed) */
+  .book-notes .book-card {
+    position: fixed;
+    top: auto;
+    bottom: max(1rem, env(safe-area-inset-bottom));
+    left: 50%;
+    right: auto;
+    width: min(320px, 88vw);
+    transform: translate(-50%, 8px);
+    filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.1));
+  }
+  .book-notes .book-card.is-shown { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition: opacity 0.25s, transform 0.25s; }
+  .vase { display: none; }
+
+  /* footer: About; then Contact beside the portrait, which stands on the
+     credits band; the credits close the page in white on black */
+  .site-footer {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 1.5rem 6vw 0;
+    column-gap: 4vw;
+    row-gap: 1.2rem;
+    margin-top: 0;
+  }
+  .site-footer .about { grid-column: 1 / -1; grid-row: 1; padding-bottom: 0; }
+  .site-footer .contact { grid-column: 1; grid-row: 2; align-self: end; padding-bottom: 1.4rem; }
+  .portrait { grid-column: 2; justify-self: end; grid-row: 2; align-self: end; height: min(190px, 46vw); margin: 0 -2vw -1.2rem 0; } /* stands on the credits band */
+  .credits {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    margin: 0 -6vw;
+    padding: 1rem 6vw calc(1.1rem + env(safe-area-inset-bottom));
+    background: #111;
+    color: #fff;
+    opacity: 1;
+    max-width: none;
+    line-height: 1.5;
+  }
+}
+
+/* Phones and touch screens: no hover effects at all (taps still open the
+   book cards, and keyboard focus still shows everything) */
+@media (max-width: 760px), (hover: none) {
+  a:hover, .contact a:hover { color: inherit; }
+  .arrow:hover { color: inherit; transform: none; }
+  .byline a:hover:not(:focus-visible) { background-size: 0% 1px; }
+  .wayfinding a:hover { transform: none; }
+  .portrait-link:hover:not(:focus-visible) .scribble { stroke-dashoffset: 1; }
+  .yt:hover:not(:focus-visible) img { filter: grayscale(0.35); transform: none; }
+  .yt:hover .yt-play { background: var(--paper-2); }
+  .ctas a:hover:not(:focus-visible) span { transform: none; }
+  .book:hover:not(:focus-within):not(.is-open) .book-card { opacity: 0; visibility: hidden; }
+  .portrait:hover { filter: grayscale(1) contrast(1.08) brightness(1.02); }
+}
+
+/* Reduced motion: keep everything usable, drop the movement */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation: none !important; }
+  .js .media-pane, .js .media-pane > * { transform: none !important; }
+  .js .exhibit:not(.is-active) .media-pane { visibility: hidden; }
+}
