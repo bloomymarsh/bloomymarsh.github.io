@@ -139,12 +139,19 @@ class tracker {
      * @param \stdClass $visitor
      * @param string $type
      * @param array $fields courseid, sectionid, cmid, value, pageview
+     * @param int|null $sessionid the visit of the page the event came from; null: the current visit
      * @return \stdClass the event
      */
-    public static function record(\stdClass $visitor, string $type, array $fields = []): \stdClass {
+    public static function record(\stdClass $visitor, string $type, array $fields = [], ?int $sessionid = null): \stdClass {
         global $DB;
         $now = time();
-        $session = self::session($visitor, $now);
+        if ($sessionid) {
+            // In-page events stay in their page's visit, even after a long idle gap (a tab left open).
+            $session = (object)['id' => $sessionid];
+            $DB->execute('UPDATE {local_bma_session} SET lastactive = ? WHERE id = ? AND lastactive < ?', [$now, $sessionid, $now]);
+        } else {
+            $session = self::session($visitor, $now);
+        }
         $event = (object)array_merge(['courseid' => 0, 'sectionid' => 0, 'cmid' => 0, 'value' => 0, 'pageview' => ''], $fields,
             ['visitorid' => $visitor->id, 'sessionid' => $session->id, 'type' => $type, 'timecreated' => $now]);
         $event->id = $DB->insert_record('local_bma_event', $event);

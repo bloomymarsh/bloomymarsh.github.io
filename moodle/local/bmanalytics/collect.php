@@ -108,7 +108,7 @@ foreach (array_slice($events, 0, 40) as $in) {
             break;
     }
     if ($record !== null) {
-        $event = \local_bmanalytics\tracker::record($visitor, $type, array_merge($base, $record));
+        $event = \local_bmanalytics\tracker::record($visitor, $type, array_merge($base, $record), (int)$view->sessionid);
         $seen[$event->id] = $event;
     }
 }

@@ -40,11 +40,11 @@ class report {
                 $this->from = 0;
                 break;
             case 'custom':
-                $from = strtotime(optional_param('from', '', PARAM_ALPHANUMEXT) ?: 'invalid');
-                $to = strtotime(optional_param('to', '', PARAM_ALPHANUMEXT) ?: 'invalid');
-                if ($from !== false && $to !== false && $from <= $to) {
-                    $this->from = usergetmidnight($from);
-                    $this->to = usergetmidnight($to) + DAYSECS;
+                $from = self::parse_day(optional_param('from', '', PARAM_ALPHANUMEXT));
+                $to = self::parse_day(optional_param('to', '', PARAM_ALPHANUMEXT));
+                if ($from !== null && $to !== null && $from <= $to) {
+                    $this->from = $from;
+                    $this->to = self::next_day($to);
                     break;
                 }
                 $this->range = '30d';
@@ -63,8 +63,8 @@ class report {
     public function params(): array {
         $p = ['range' => $this->range];
         if ($this->range === 'custom') {
-            $p['from'] = date('Y-m-d', $this->from);
-            $p['to'] = date('Y-m-d', $this->to - DAYSECS);
+            $p['from'] = self::day($this->from);
+            $p['to'] = self::day($this->to - 1);
         }
         return $p;
     }
@@ -127,7 +127,7 @@ class report {
         }
         $sessions = $DB->get_records_select('local_bma_session', 'started >= ? AND started < ?', [$this->from, $this->to]);
         foreach ($sessions as $s) {
-            $day = date('Y-m-d', $s->started);
+            $day = self::day($s->started);
             $days[$day] = ($days[$day] ?? 0) + 1;
         }
         // Visits per visitor up to the end of the range: two or more means a returning visitor.
@@ -173,10 +173,10 @@ class report {
      * @return array
      */
     protected function fill_days(array $days): array {
-        $start = $this->from ?: ($days ? strtotime(min(array_keys($days))) : usergetmidnight(time()));
+        $start = $this->from ?: ($days ? self::parse_day(min(array_keys($days))) : usergetmidnight(time()));
         $out = [];
-        for ($t = usergetmidnight($start); $t < $this->to && count($out) < 400; $t += DAYSECS) {
-            $out[date('Y-m-d', $t)] = $days[date('Y-m-d', $t)] ?? 0;
+        for ($t = usergetmidnight($start); $t < $this->to && count($out) < 400; $t = self::next_day($t)) {
+            $out[self::day($t)] = $days[self::day($t)] ?? 0;
         }
         return $out;
     }
@@ -389,6 +389,39 @@ class report {
             $visits[$e->sessionid]->rows[] = $row;
         }
         return array_reverse(array_filter($visits, fn($v) => $v->rows), true);
+    }
+
+    /**
+     * The calendar day of a time, in the admin's time zone, as Y-m-d.
+     *
+     * @param int $time
+     * @return string
+     */
+    public static function day(int $time): string {
+        return userdate($time, '%Y-%m-%d', 99, false);
+    }
+
+    /**
+     * Midnight of a Y-m-d day in the admin's time zone, or null when it is not a date.
+     *
+     * @param string $day
+     * @return int|null
+     */
+    public static function parse_day(string $day): ?int {
+        if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $day, $m) || !checkdate((int)$m[2], (int)$m[3], (int)$m[1])) {
+            return null;
+        }
+        return make_timestamp((int)$m[1], (int)$m[2], (int)$m[3]);
+    }
+
+    /**
+     * Midnight of the day after, in the admin's time zone (days are not always 24 hours long).
+     *
+     * @param int $midnight
+     * @return int
+     */
+    public static function next_day(int $midnight): int {
+        return usergetmidnight($midnight + DAYSECS + 3 * HOURSECS);
     }
 
     /**

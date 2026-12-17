@@ -39,9 +39,9 @@ class ui {
         $form = html_writer::tag('form',
             $hidden . html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'range', 'value' => 'custom']) .
             html_writer::tag('label', get_string('rangefrom', 'local_bmanalytics') . ' ' . html_writer::empty_tag('input', ['type' => 'date', 'name' => 'from',
-                'value' => $custom ? date('Y-m-d', $report->from) : '', 'required' => 'required'])) .
+                'value' => $custom ? report::day($report->from) : '', 'required' => 'required'])) .
             html_writer::tag('label', get_string('rangeto', 'local_bmanalytics') . ' ' . html_writer::empty_tag('input', ['type' => 'date', 'name' => 'to',
-                'value' => $custom ? date('Y-m-d', $report->to - DAYSECS) : '', 'required' => 'required'])) .
+                'value' => $custom ? report::day($report->to - 1) : '', 'required' => 'required'])) .
             html_writer::tag('button', get_string('apply', 'local_bmanalytics'), ['type' => 'submit',
                 'class' => 'bma-range' . ($custom ? ' is-on' : '')]),
             ['method' => 'get', 'action' => $url->out_omit_querystring(), 'class' => 'bma-custom']);
@@ -128,9 +128,9 @@ class ui {
             '<polyline points="' . implode(' ', $points) . '"/>' .
             ($n <= 31 ? implode('', array_map(fn($p) => '<circle cx="' . explode(',', $p)[0] . '" cy="' . explode(',', $p)[1] .
                 '" r="3"/>', $points)) : '') . '</svg>';
-        $scale = html_writer::div(html_writer::span(userdate(strtotime($keys[0]), get_string('strftimedateshort'))) .
+        $scale = html_writer::div(html_writer::span(userdate(report::parse_day($keys[0]), get_string('strftimedateshort'))) .
             html_writer::span(get_string('peak', 'local_bmanalytics', $max)) .
-            html_writer::span(userdate(strtotime(end($keys)), get_string('strftimedateshort'))), 'bma-line-scale');
+            html_writer::span(userdate(report::parse_day(end($keys)), get_string('strftimedateshort'))), 'bma-line-scale');
         $rows = '';
         foreach ($days as $day => $count) {
             $rows .= html_writer::tag('tr', html_writer::tag('th', $day, ['scope' => 'row']) . html_writer::tag('td', $count));
