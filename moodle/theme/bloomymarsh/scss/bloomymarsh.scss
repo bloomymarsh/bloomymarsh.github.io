@@ -1,0 +1,234 @@
+// Bloomy Marsh: the portfolio's paper, ink and type over Boost.
+// Hand-drawn shapes are traced SVGs in pix/frames; nothing here draws a border for them.
+
+@font-face { font-family: "Amperzand"; src: url([[font:theme|Amperzand.woff2]]) format("woff2"); font-display: swap; }
+@font-face { font-family: "Noe Display"; src: url([[font:theme|Noe-Display-Bold.woff2]]) format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Noe Display"; src: url([[font:theme|Noe-Display-Regular-Italic.woff2]]) format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "Noe Text"; src: url([[font:theme|Noe-Text-Regular.woff2]]) format("woff2"); font-weight: 400; font-display: swap; }
+
+$bm-paper: #f4f3ef;
+$bm-paper-2: #fbfaf6;
+$bm-ink: #1f1e1c;
+$bm-ink-soft: #5d5b56;
+$bm-accent: #e8870e;
+$bm-serif: "Noe Text", Georgia, serif;
+
+body {
+    font-family: $bm-serif;
+    color: $bm-ink;
+    background: $bm-paper;
+}
+a { color: $bm-ink; }
+a:hover, a:focus-visible { color: $bm-accent; }
+
+// ---- visitor chrome: the museum bar, no LMS furniture ----
+.navbar.bm-bar {
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+    height: 62px;
+    padding: 0 1.6rem;
+    background: $bm-paper;
+    border-bottom: 1px solid $bm-ink-soft;
+    flex-wrap: nowrap;
+}
+.bm-logo {
+    font-family: "Amperzand", $bm-serif;
+    font-size: 1.55rem;
+    line-height: 1;
+    text-decoration: none;
+    white-space: nowrap;
+}
+.bm-bar-link { text-decoration: none; }
+.bm-hello { margin-left: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40vw; }
+
+body.bm-visitor {
+    #page-footer, .footer-popover, .btn-footer-popover, #page-header .header-actions-container,
+    .secondary-navigation, .activity-header .completion-info, .course-content-header,
+    .drawer-toggles .drawer-right, .block-region, [data-region="blocks-column"] { display: none !important; }
+    #page, #page.drawers .main-inner { background: transparent; }
+    #page-wrapper #page { background: $bm-paper; }
+    .drawer-left, .courseindex-sectionname, #courseindexdrawerheading { background: $bm-paper; }
+    .main-inner { background: #fff; border-radius: 0; box-shadow: none; }
+    .page-header-headings h1, .page-header-headings .h1 { font-family: $bm-serif; font-size: 2.4rem; }
+}
+#page-site-index {
+    #region-main { background: transparent; border: 0; padding: 0; }
+    &.bm-visitor #page-header { display: none; }
+}
+
+// course page, as in the reference: paper index on the left, white page on the right
+body.bm-visitor.path-course-view, body.bm-visitor.path-course {
+    #page-wrapper #page, #page.drawers, #page-header { background: #fff; }
+    #region-main { background: #fff; border: 0; }
+    @include media-breakpoint-up(lg) {
+        // a full-height index at the window's edge, not Boost's floating card
+        .drawer-left.show {
+            left: 0 !important;
+            top: 62px;
+            height: calc(100vh - 62px);
+            border-radius: 0;
+            box-shadow: none;
+        }
+    }
+    .drawer-left {
+        background: $bm-paper;
+        border-right: 1px solid $bm-ink-soft;
+    }
+    .drawer-left .drawerheadercontent, #courseindexdrawerheading { background: transparent; }
+    .courseindex-chevron, .courseindex-collapsemenu, .section-collapsemenu, .course-section-header .icons-collapse-expand,
+    .bulkenabled, .activity-header { display: none !important; }
+    .course-section .content, .course-section .summarytext, .course-section .section-item > .collapse { padding-left: 0; margin-left: 0; }
+    // Section 0 ("General") only shows when it holds something.
+    #section-0:not(:has(.activity)), .courseindex-section[data-number="0"]:not(:has(.courseindex-cm)) { display: none; }
+    .course-content .course-section {
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+        padding: 0 0 2.5rem;
+        margin: 0;
+    }
+    .course-section .section-item { border: 0; padding: 0; background: transparent; }
+    .course-section .sectionname { font-size: 1.6rem; font-weight: 400; }
+    .course-section .summarytext video, .course-section .summarytext img { width: 100%; height: auto; }
+    .course-section .summarytext { color: $bm-ink; }
+    .activity-item { background: transparent; border: 0; padding-left: 0; }
+    .courseindex .courseindex-item { padding-left: 1.75rem; }
+    .courseindex .courseindex-item.active, .courseindex .courseindex-item.pageitem { background: transparent; color: $bm-accent; }
+    .courseindex .courseindex-item.pageitem a { color: $bm-accent; }
+}
+.bm-next { float: right; margin-top: 1rem; }
+
+// ---- the wall ----
+.bm-wall { max-width: 780px; margin: 0 auto; padding: 1rem 0 4rem; }
+.bm-heading {
+    font-family: $bm-serif;
+    font-size: 2.1rem;
+    margin: 0 0 1rem;
+    em { font-family: "Amperzand", $bm-serif; font-style: normal; }
+}
+.bm-tools { display: flex; gap: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
+.bm-box {
+    width: 185px;
+    height: 46px;
+    background: url([[pix:theme|frames/box]]) center / 100% 100% no-repeat;
+}
+.bm-select {
+    width: 100%;
+    height: 100%;
+    padding: 0 0.9rem;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    color: $bm-ink;
+    cursor: pointer;
+    appearance: none;
+    &:focus-visible { outline: 2px solid $bm-accent; outline-offset: 2px; }
+}
+.bm-grid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 3rem 1.5rem;
+}
+.bm-card { min-width: 0; }
+.bm-card-link { display: block; text-decoration: none; }
+.bm-frame {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 160px;
+    margin-bottom: 0.7rem;
+}
+.bm-ink, .bm-pic {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: 100%;
+    aspect-ratio: var(--w) / var(--h);
+}
+.bm-pic {
+    position: absolute;
+    object-fit: cover;
+    -webkit-mask-size: 100% 100%;
+    mask-size: 100% 100%;
+}
+.bm-ink { position: relative; transition: filter .2s; }
+.bm-card-link:hover .bm-ink, .bm-card-link:focus-visible .bm-ink {
+    // ink to accent, as the portfolio does on hover
+    filter: invert(55%) sepia(93%) saturate(1500%) hue-rotate(5deg) brightness(97%);
+}
+.bm-title { display: block; font-size: 1.05rem; line-height: 1.35; }
+.bm-meta { font-size: .72rem; margin: .25rem 0 0; color: $bm-ink; }
+.bm-desc { font-size: .8rem; margin: .35rem 0 0; color: $bm-ink-soft; line-height: 1.4; }
+.bm-card[hidden] { display: none; }
+
+// ---- the name entrance ----
+.bm-door {
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: #fff;
+    &::backdrop { background: rgba(31, 30, 28, .88); }
+    &[open]:not(:modal) { position: fixed; inset: 0; z-index: 2000; width: 100%; height: 100%; background: rgba(31, 30, 28, .8); }
+}
+.bm-door-form { display: flex; flex-direction: column; align-items: center; gap: 1.1rem; padding: 2rem; max-width: 22rem; margin: auto; min-height: 100%; justify-content: center; }
+.bm-door-label { font-size: 1.25rem; margin: 0; }
+.bm-input {
+    width: 15rem;
+    max-width: 100%;
+    height: 3.2rem;
+    padding: 0 1rem;
+    border: 0;
+    background: url([[pix:theme|frames/box]]) center / 100% 100% no-repeat;
+    font: inherit;
+    color: $bm-ink;
+    &:focus-visible { outline: 2px solid $bm-accent; outline-offset: 3px; }
+}
+.bm-door-note { font-size: .78rem; text-align: center; opacity: .85; margin: 0; }
+
+// the hand-drawn pill (Enter, Next, Previous)
+.bm-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 8.5rem;
+    height: 3.6rem;
+    padding: 0 1.6rem;
+    border: 0;
+    background: url([[pix:theme|frames/pill]]) center / 100% 100% no-repeat;
+    filter: drop-shadow(4px 5px 0 rgba(233, 230, 220, .9));
+    font: inherit;
+    font-size: 1.1rem;
+    color: $bm-ink;
+    text-decoration: none;
+    cursor: pointer;
+    &:hover, &:focus-visible { color: $bm-accent; }
+    &:focus-visible { outline: 2px solid $bm-accent; outline-offset: 3px; }
+}
+
+// ---- course page ----
+.bm-back { font-weight: 400; white-space: normal; }
+body.bm-visitor {
+    .courseindex .courseindex-section-title a, .courseindex .courseindex-link { font-weight: 400; color: $bm-ink; }
+    .course-section .sectionname, .course-section h3 { font-family: $bm-serif; }
+}
+
+@media (max-width: 767.98px) {
+    // as in the phone reference: the greeting sits under the logo
+    .navbar.bm-bar { height: 92px; flex-wrap: wrap; align-content: center; gap: .2rem 1.2rem; padding: 0 1.4rem; }
+    .bm-hello { flex-basis: 100%; margin-left: 0; max-width: none; }
+    body.bm-visitor #page { margin-top: 92px; }
+    body.bm-visitor .drawer { top: 92px; height: calc(100% - 92px); }
+    .bm-logo { font-size: 1.25rem; }
+    .bm-grid { grid-template-columns: 1fr; gap: 2.5rem; }
+    .bm-frame { height: 210px; }
+    .bm-wall { padding-left: .5rem; padding-right: .5rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bm-ink { transition: none; }
+}

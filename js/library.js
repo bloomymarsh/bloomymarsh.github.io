@@ -105,6 +105,8 @@ function initShelfPhysics(section) {
   const library = section.querySelector('.library');
   const shelf = section.querySelector('.shelf');
   const vase = section.querySelector('.vase');
+  const computer = section.querySelector('.computer');
+  const sign = section.querySelector('.moodle-sign');
   if (!M || !library || !shelf) return;
   library.classList.add('is-physical');
   const fits = window.matchMedia('(min-width: 761px)'); // narrower: the row pans sideways
@@ -133,7 +135,11 @@ function initShelfPhysics(section) {
     const sumW = size.reduce((a, [w]) => a + w, 0);
     const maxH = Math.max(...size.map(([, h]) => h));
     const LW = library.clientWidth;
-    if (fits.matches) k = Math.min((LW * 0.68) / sumW, (window.innerHeight * 0.72) / maxH);
+    // wide screens, as in the reference: the vase at the start of the row,
+    // the retro computer at its end; phones: the vase after the books
+    const left = fits.matches;
+    if (vase) vase.dataset.side = left ? 'left' : 'right';
+    if (fits.matches) k = Math.min((LW * (computer ? 0.56 : 0.68)) / sumW, (window.innerHeight * 0.72) / maxH);
     else k = 1.05;
     H = maxH * k;
     const pad = fits.matches ? LW * 0.004 : 18;
@@ -147,9 +153,22 @@ function initShelfPhysics(section) {
     engine = M.Engine.create({ positionIterations: 20, velocityIterations: 14, constraintIterations: 4, enableSleeping: true });
     engine.gravity.scale = G;
 
+    // the vase's size (it is placed below, once the row is known)
+    const f = vaseOn ? vaseFit() : null;
+    if (vaseOn) {
+      // on phones the same vase stands a little smaller beside the books, so
+      // the whole arrangement fits on one screen, and its canvas is wider
+      // (more of the scene, not bigger) so the sprays leaning right fit in it
+      vh = H * (fits.matches ? 1.45 : 1.3);
+      vw = fits.matches ? Math.max(LW * 0.34, vh * 0.78) : vh * 1.2;
+    }
+    const bw = vaseOn ? Math.max(40, (f.axis - f.edge) * 2 * vw) : 0;
+    const bh = vaseOn ? Math.max(40, (f.foot - f.rim) * vh) : 0;
+    const vaseX0 = pad + LW * 0.07 + bw / 2; // its centre, when it starts the row
+
     // the row, left to right, each book a hair clear of the next, with one
     // leaning in the middle
-    let x = pad;
+    let x = vaseOn && left ? vaseX0 + bw / 2 + 6 : pad;
     bodies = books.map((el, i) => {
       const [w0, h0] = size[i];
       const w = w0 * k, h = h0 * k;
@@ -174,22 +193,16 @@ function initShelfPhysics(section) {
       return body;
     });
     M.Composite.add(engine.world, bodies);
+    const rowEnd = x; // where the row of books ends
 
     // the vase: a heavy pot on a heavier foot, so it stands steady and only
     // tips when it is really pushed over
     vaseBody = vasePot = null;
     if (vaseOn) {
-      const f = vaseFit();
-      // on phones the same vase stands a little smaller beside the books, so
-      // the whole arrangement fits on one screen, and its canvas is wider
-      // (more of the scene, not bigger) so the sprays leaning right fit in it
-      vh = H * (fits.matches ? 1.45 : 1.3);
-      vw = fits.matches ? Math.max(LW * 0.34, vh * 0.78) : vh * 1.2;
-      const bw = Math.max(40, (f.axis - f.edge) * 2 * vw), bh = Math.max(40, (f.foot - f.rim) * vh);
-      // it stands just past the last book; on phones the shelf runs on far
-      // enough that its orchids, leaning right, are never cut off
+      // on the right it stands just past the last book; on phones the shelf
+      // runs on far enough that its orchids, leaning right, are never cut off
       if (!fits.matches) W = Math.max(W, x + 26 + bw / 2 + (1 - f.axis) * vw + pad);
-      const cx = Math.min(W - bw / 2 - 4, x + 26 + bw / 2);
+      const cx = left ? vaseX0 : Math.min(W - bw / 2 - 4, x + 26 + bw / 2);
       const footH = bh * 0.22;
       vasePot = M.Bodies.rectangle(cx, H - bh / 2 - 0.2, bw, bh, { density: 0.003 });
       const base = M.Bodies.rectangle(cx, H - footH / 2 - 0.2, bw * 0.96, footH, { density: 0.03 });
@@ -206,6 +219,21 @@ function initShelfPhysics(section) {
     }
     shelf.style.width = `${W.toFixed(1)}px`;
     const wall = { isStatic: true, friction: 0.6, frictionStatic: 1.3 };
+    // the computer: it does not move; the books stop against its side
+    if (computer && fits.matches) {
+      const cw = Math.min(LW * 0.22, H * 1.25), cx0 = Math.min(W - pad - cw, rowEnd - cw * 0.1);
+      Object.assign(computer.style, { width: `${cw.toFixed(1)}px`, height: `${cw.toFixed(1)}px`, transform: `translate(${cx0.toFixed(1)}px, ${(H - cw).toFixed(1)}px)` });
+      M.Composite.add(engine.world, M.Bodies.rectangle(cx0 + cw * 0.13 + 50, H - cw * 0.4, 100, cw * 0.8, wall));
+      // the "Go to my Moodle" sign hangs above it
+      if (sign) {
+        const sr = section.getBoundingClientRect(), lr = library.getBoundingClientRect();
+        sign.style.left = `${(lr.left - sr.left + cx0 + cw / 2 - sign.offsetWidth / 2).toFixed(1)}px`;
+        sign.style.top = `${(lr.top - sr.top + H - cw * 0.86 - sign.offsetHeight - 8).toFixed(1)}px`;
+      }
+    } else if (computer) {
+      computer.style.width = computer.style.height = computer.style.transform = '';
+      if (sign) sign.style.left = sign.style.top = '';
+    }
     M.Composite.add(engine.world, [
       M.Bodies.rectangle(W / 2, H + 100, W * 4, 200, wall), // the shelf
       M.Bodies.rectangle(-100, H / 2 - 2000, 200, H + 4000, wall),
@@ -473,6 +501,7 @@ function initShelfPhysics(section) {
   fits.addEventListener('change', () => relayout(true));
   // the vase's measurements arrive once it has loaded
   vase?.addEventListener('vase-ready', () => { if (!vaseSeen) { vaseSeen = true; relayout(true); } });
+  vase?.addEventListener('vase-turned', () => relayout(true));
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) wake(); }).observe(library);
   relayout(true);
   // read-only view of the world, for checking the physics from tests

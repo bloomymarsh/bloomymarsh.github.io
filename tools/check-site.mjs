@@ -12,7 +12,8 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const html = readFileSync(path.join(root, 'index.html'), 'utf8');
 const problems = [];
-const local = (u) => u && !/^(https?:|mailto:|data:|#|\/\/)/.test(u);
+// /projects/ is the project library (Moodle), routed to its own server on the live domain
+const local = (u) => u && !/^(https?:|mailto:|data:|#|\/\/|\/projects\/)/.test(u);
 const check = (from, u) => {
   const file = path.resolve(path.dirname(from), decodeURI(u.split(/[?#]/)[0]));
   if (!existsSync(file)) problems.push(`${path.relative(root, from)} → missing ${u}`);
