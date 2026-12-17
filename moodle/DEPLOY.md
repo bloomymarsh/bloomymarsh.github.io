@@ -1,7 +1,8 @@
 # Project library (Moodle) — deployment
 
-> **Chosen setup:** a free Oracle Cloud server behind the Cloudflare Worker at
-> `https://projects.bloomymarsh.workers.dev/projects/`. Step by step: `moodle/deploy/README.md`.
+> **Chosen setup:** a free Render web service (`moodle/docker/`) behind the Cloudflare Worker at
+> `https://projects.bloomymarsh.workers.dev/projects/`. Step by step: `moodle/docker/README.md`.
+> On a server of your own instead: `moodle/deploy/README.md`.
 > The options below remain for a later move to a custom domain.
 
 The portfolio (this repository, GitHub Pages) stays the landing page. Each

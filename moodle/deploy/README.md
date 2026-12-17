@@ -1,4 +1,6 @@
-# Deploy the project library: free server + Cloudflare Worker
+# Deploy the project library on your own server + Cloudflare Worker
+
+> **The free setup is Render, not this:** see `moodle/docker/README.md`. This guide is for a server of your own (for example a small paid VPS), where Moodle keeps its data.
 
 ```
 visitor ──https──> projects.bloomymarsh.workers.dev/projects/...   (Cloudflare Worker "projects")
