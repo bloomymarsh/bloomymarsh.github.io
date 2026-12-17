@@ -228,7 +228,7 @@ function initShelfPhysics(section) {
       if (sign) {
         const sr = section.getBoundingClientRect(), lr = library.getBoundingClientRect();
         sign.style.left = `${(lr.left - sr.left + cx0 + cw / 2 - sign.offsetWidth / 2).toFixed(1)}px`;
-        sign.style.top = `${(lr.top - sr.top + H - cw * 0.86 - sign.offsetHeight - 8).toFixed(1)}px`;
+        sign.style.top = `${(lr.top - sr.top + H - cw * 0.82 - sign.offsetHeight - 8).toFixed(1)}px`;
       }
     } else if (computer) {
       computer.style.width = computer.style.height = computer.style.transform = '';

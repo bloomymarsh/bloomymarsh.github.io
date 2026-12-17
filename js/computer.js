@@ -38,19 +38,33 @@ export function initComputer(root) {
       tint(o.material, viewer.uniforms);
       o.frustumCulled = false;
     });
-    // its screen faces +x in the file: turn it to the viewer, a little towards the books
+    // its screen faces about +x in the file, a little off-axis: this turns it square to the viewer
     const stand = new THREE.Group();
-    model.rotation.y = -Math.PI / 2;
+    model.rotation.y = -Math.PI / 2 + 1.05;
     stand.add(model);
     let box = new THREE.Box3().setFromObject(stand);
     stand.scale.setScalar(1 / (box.max.y - box.min.y));
     box = new THREE.Box3().setFromObject(stand);
     const c = box.getCenter(new THREE.Vector3());
     stand.position.set(-c.x, -box.min.y, -c.z);
-    const turn = new THREE.Group();
-    turn.add(stand);
-    turn.rotation.y = 0.5;
-    viewer.turntable.add(turn);
+    // stand it on the canvas's bottom edge, which js/library.js puts on the floor (the footer's top):
+    // drop it until its lowest-looking vertex projects onto that edge
+    viewer.camera.updateMatrixWorld();
+    stand.updateMatrixWorld(true);
+    const tanHalf = Math.tan(THREE.MathUtils.degToRad(viewer.camera.fov / 2));
+    const toView = new THREE.Matrix4(), v = new THREE.Vector3();
+    let drop = Infinity;
+    stand.traverse((o) => {
+      if (!o.isMesh) return;
+      toView.multiplyMatrices(viewer.camera.matrixWorldInverse, o.matrixWorld);
+      const pos = o.geometry.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        v.fromBufferAttribute(pos, i).applyMatrix4(toView);
+        drop = Math.min(drop, v.y - v.z * tanHalf);
+      }
+    });
+    stand.position.y -= drop;
+    viewer.turntable.add(stand);
 
     // hover or focus: the screen goes from the course page to the catalogue
     const show = (t) => { if (screen.map !== t) { screen.map = screen.emissiveMap = t; viewer.wake(); } };
