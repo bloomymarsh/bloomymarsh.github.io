@@ -1,0 +1,143 @@
+[
+  {
+    "slug": "interstice",
+    "title": "Interstice",
+    "summary": [
+      "Refugees in transit countries face emotional isolation and distress, yet psychosocial support is too often bounded by language. Interstice is a no-text card game for trauma-processing sessions in displacement camps.",
+      "Refugees depict feelings with premade cards and stickers; caseworkers interpret the prompts carefully, without diagnosing or overanalyzing."
+    ],
+    "meta": "Mental Health and Psycho-Social Support (MHPSS) · Card game",
+    "image": null,
+    "video": null,
+    "links": [
+      {
+        "name": "See the Poster",
+        "url": "https://www.canva.com/design/DAGmlissn9E/0iqxYOEblYpT9mRIC2taSw/view?utm_content=DAGmlissn9E&utm_campaign=designshare&utm_medium=link2&utm_source=uniquelinks&utlId=h346a85de1a"
+      },
+      {
+        "name": "How to Play",
+        "url": "https://docs.google.com/presentation/d/14_uuv2XasvOMvBV3FBTA3CUHW8DAXJ92/edit?usp=sharing&ouid=113492265342593497766&rtpof=true&sd=true"
+      }
+    ],
+    "tags": [
+      "Card game",
+      "MHPSS"
+    ]
+  },
+  {
+    "slug": "sign-your-name",
+    "title": "Sign Your Name",
+    "summary": [
+      "A browser hand-tracking game that teaches fingerspelling, primarily ASL, through the most personal word you know: your own name.",
+      "Type your name onto a “Hello, My Name Is” sticker, then sign each letter back. MediaPipe tracks your hand and a custom-trained TensorFlow.js model checks every sign. No data leaves your device."
+    ],
+    "meta": "Game designer & developer · Summer 2026",
+    "image": "assets/media/signyournamenew.jpg",
+    "video": "assets/media/signyournamenew.mp4",
+    "links": [
+      {
+        "name": "Play the Game",
+        "url": "https://signyourname.replit.app/"
+      }
+    ],
+    "tags": [
+      "Game",
+      "ASL",
+      "Hand tracking"
+    ]
+  },
+  {
+    "slug": "pony-park",
+    "title": "Pony Park",
+    "summary": [
+      "A horse-riding simulation for neurodivergent youth: a Unity VR game with Arduino-powered custom controllers and haptic input, grounded in a teammate's work with the equine therapy group GallopNYC.",
+      "For some learners, embodied and nonverbal interaction works better than instruction, so the physical feedback became the primary interface."
+    ],
+    "meta": "Grand Prize & Best of Hardware, Parsons PlayfulNYC Creative Tech Hack · Spring 2026 · Game developer",
+    "image": "assets/media/pony-park.jpg",
+    "video": "assets/media/pony-park.mp4",
+    "links": [
+      {
+        "name": "Play the Game",
+        "url": "https://bloomymarsh.github.io/ponypark/"
+      },
+      {
+        "name": "View the Deck",
+        "url": "https://www.figma.com/deck/PCDhmMxK10zS733ulmf1Lk"
+      },
+      {
+        "name": "Read the Recap",
+        "url": "https://www.linkedin.com/posts/marshafabiola_hackathon-nyc-creativetechnology-share-7448202112150171649-t3qK/"
+      }
+    ],
+    "tags": [
+      "VR game",
+      "Hardware"
+    ]
+  },
+  {
+    "slug": "memory-tree",
+    "title": "The Memory Tree",
+    "summary": [
+      "An XR experience that invites people to physically engage with their memories as a way to process and release emotion, giving them a tangible, spatial way to externalize what they carry.",
+      "During the demo, participants began sharing memories of people they had lost, unprompted."
+    ],
+    "meta": "Best Design, Community Track, MIT Reality Hack · January 2026 · Game product manager",
+    "image": "assets/media/memory-tree.jpg",
+    "video": "assets/media/memory-tree.mp4",
+    "links": [
+      {
+        "name": "Explore the Project",
+        "url": "https://devpost.com/software/memory-tree-i2lsr9"
+      },
+      {
+        "name": "Read the Recap",
+        "url": "https://www.linkedin.com/posts/marshafabiola_hackathon-mit-realityhack-ugcPost-7421694913219563520-hogV/"
+      }
+    ],
+    "tags": [
+      "XR"
+    ]
+  },
+  {
+    "slug": "carbon-catchers",
+    "title": "Carbon Catchers",
+    "summary": [
+      "A web AR game installed across six dioramas in the Milstein Hall of Ocean Life. Instead of asking visitors what they should do differently, it teaches carbon capture through marine food chains.",
+      "I designed and built the Tuna diorama: movement, collision detection, animation and gameplay. The game reached more than 2,000 visitors."
+    ],
+    "meta": "American Museum of Natural History, EarthFest · Spring 2024 · AR developer (8th Wall, Three.js)",
+    "image": "assets/media/amnhnew.jpg",
+    "video": "assets/media/amnhnew.mp4",
+    "links": [
+      {
+        "name": "Read the News",
+        "url": "https://www.tc.columbia.edu/articles/2024/may/exploring-biodiversity-through-virtual-reality-/"
+      }
+    ],
+    "tags": [
+      "AR game",
+      "Museum"
+    ]
+  },
+  {
+    "slug": "cennamo-interview",
+    "title": "YouTube Interview with Michael Cennamo",
+    "summary": [
+      "A conversation about the challenges in educational game design."
+    ],
+    "meta": "Video interview · 2026",
+    "image": null,
+    "video": null,
+    "links": [
+      {
+        "name": "Watch the Interview",
+        "url": "https://www.youtube.com/watch?v=FNZyaJEVYyo"
+      }
+    ],
+    "tags": [
+      "Interview",
+      "Video"
+    ]
+  }
+]

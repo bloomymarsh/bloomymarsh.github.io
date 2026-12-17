@@ -7,6 +7,7 @@ import { startVisitors } from './visitors.js';
 import { initExhibits } from './exhibits.js';
 import { initLibrary } from './library.js';
 import { hydrateTraces } from './traced.js';
+import { courseUrl } from './moodle-config.js';
 
 document.documentElement.classList.add('js');
 
@@ -58,12 +59,22 @@ if (webgl) {
 }
 
 /* ---- 2 · Games ---- */
+// each "Read more" opens its project's course in the project library (Moodle)
+document.querySelectorAll('a[data-course]').forEach((a) => {
+  const url = courseUrl(a.dataset.course);
+  if (url) a.href = url;
+  else console.warn(`moodle-config.js: no course for "${a.dataset.course}"; its Read more opens the catalogue`);
+});
 initExhibits(document.getElementById('games'));
 
 /* ---- 3 · Courses & Papers ---- */
 initLibrary(document.getElementById('papers'));
 const vase = document.querySelector('.vase');
 if (webgl) whenNear(vase, () => import('./vase.js').then((m) => m.initVase(vase)).catch((err) => console.warn('3D vase unavailable', err)));
+// the retro computer (wide screens only; without WebGL its still picture shows)
+const computer = document.querySelector('.computer');
+if (webgl && computer) whenNear(computer, () => import('./computer.js').then((m) => m.initComputer(computer)).catch((err) => console.warn('3D computer unavailable', err)));
+else computer?.classList.add('is-still');
 
 hydrateTraces();
 startBoil();

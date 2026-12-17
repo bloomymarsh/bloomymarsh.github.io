@@ -1,0 +1,5 @@
+# GitHub Pages: the Moodle theme, its tools and the asset pipeline are not
+# part of the published site.
+exclude:
+  - moodle
+  - tools

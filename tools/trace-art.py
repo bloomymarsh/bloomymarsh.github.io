@@ -26,6 +26,8 @@ ASSETS = {
     'frame': ('frame.png', 150, 1.0, None),
     'label-card': ('label-card.png', 150, 1.0, None),
     'museum-label': ('museum-label.png', 150, 1.0, None),
+    # the hanging "Go to my Moodle" sign; its lettering is set in type instead
+    'moodle-sign': ('moodle-sign.png', 150, 1.0, [[28, 142, 70, 124]]),
 }
 BOOK_ERASE = {
     4: [[8, 78, 38, 192]],

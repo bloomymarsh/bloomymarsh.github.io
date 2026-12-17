@@ -89,6 +89,9 @@ export function initVase(root) {
     const MOST = 0.06; // rad: the most a stem leans
     const stems = holders.map((h, i) => ({ ...h, a: 0, v: 0, w: 10 - i * 1.2, give: 1 + i * 0.12 }));
     let push = 0, stop = null;
+    // the sprays lean away from the books: right when the vase ends the
+    // row, left when it starts it (library.js sets data-side)
+    let dir = 1;
     const settle = (dt) => {
       const s = Math.min(0.033, dt);
       let still = push === 0;
@@ -97,11 +100,11 @@ export function initVase(root) {
         const to = -MOST * Math.tanh((push * STIFF * st.give) / MOST);
         st.v += (st.w * st.w * (to - st.a) - 2 * 0.8 * st.w * st.v) * s;
         st.a += st.v * s;
-        st.holder.rotation.z = -st.lean + st.a;
+        st.holder.rotation.z = -dir * st.lean + st.a;
         if (Math.abs(st.a) > 2e-4 || Math.abs(st.v) > 2e-3) still = false;
       }
       push = 0;
-      if (still) { for (const st of stems) { st.a = st.v = 0; st.holder.rotation.z = -st.lean; } stop?.(); stop = null; }
+      if (still) { for (const st of stems) { st.a = st.v = 0; st.holder.rotation.z = -dir * st.lean; } stop?.(); stop = null; }
     };
     // read-only: how far each stem leans now (radians), for checking from tests
     Object.defineProperty(root, 'orchidLean', { value: () => stems.map((st) => st.a) });
@@ -139,7 +142,23 @@ export function initVase(root) {
       measure();
       if (before === undefined || Math.abs(before - root.dataset.edgeX) > 0.002) root.dispatchEvent(new CustomEvent('vase-ready'));
     };
-    remeasure();
+    let sided = false;
+    const side = () => {
+      const d = root.dataset.side === 'left' ? -1 : 1;
+      if (sided && d === dir) return;
+      dir = d;
+      for (const st of stems) st.holder.rotation.z = -dir * st.lean + st.a;
+      viewer.camera.position.x = 0.1 * dir;
+      viewer.camera.lookAt(0.1 * dir, 1.16, 0);
+      group.updateMatrixWorld(true);
+      remeasure();
+      // the shelf re-places the vase from its new measurements
+      if (sided) root.dispatchEvent(new CustomEvent('vase-turned'));
+      sided = true;
+      viewer.wake();
+    };
+    new window.MutationObserver(side).observe(root, { attributes: true, attributeFilter: ['data-side'] });
+    side();
     new ResizeObserver(() => requestAnimationFrame(remeasure)).observe(canvas);
     viewer.wake();
   }).catch((err) => console.warn('Vase models failed to load', err));

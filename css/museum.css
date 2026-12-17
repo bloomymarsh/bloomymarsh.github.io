@@ -446,7 +446,7 @@ svg[data-trace] { overflow: visible; }
   color: var(--ink-soft);
 }
 
-.ctas { list-style: none; margin: 0.9rem 0 0; padding: 0 0.3rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.35rem 1rem; }
+.ctas { list-style: none; margin: 0.9rem 0 0; padding: 0 0.3rem; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.35rem 1rem; }
 .ctas a {
   font-size: 1.05rem;
   display: inline-flex;
@@ -675,6 +675,51 @@ a.spine:hover, button.spine:hover { color: var(--ink); }
 .library.is-physical .vase { position: absolute; left: 0; top: 0; margin: 0; z-index: 5; pointer-events: none; }
 .library.is-physical .vase canvas { pointer-events: none; }
 .vase-hit { position: absolute; pointer-events: auto; cursor: grab; touch-action: none; }
+/* the retro computer at the end of the row (wide screens): js/library.js
+   places it; js/computer.js draws it */
+.computer { display: none; }
+.library.is-physical .computer { display: block; position: absolute; left: 0; top: 0; z-index: 3; }
+.computer canvas { width: 100%; height: 100%; display: block; }
+.computer-still { display: none; }
+.computer.is-still canvas { display: none; }
+.computer.is-still .computer-still { display: block; position: absolute; left: 12%; right: 12%; bottom: 14%; width: 76%; height: auto; border: var(--ink-w, 2px) solid var(--ink); }
+.computer:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+
+/* "Go to my Moodle": the traced hanging sign, its words set in type */
+.moodle-sign {
+  position: relative;
+  z-index: 4;
+  display: block;
+  width: 150px;
+  aspect-ratio: 168 / 153;
+  margin: 0 auto 0.5rem;
+  text-decoration: none;
+  transition: color 0.2s;
+}
+.moodle-sign-art { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.moodle-sign span {
+  position: absolute;
+  left: 18%; right: 14%; top: 52%;
+  text-align: center;
+  font-size: 1.2rem;
+  line-height: 1;
+}
+.moodle-sign:hover, .moodle-sign:focus-visible { color: var(--accent); }
+@media (max-width: 760px) {
+  .library.is-physical .computer { display: none; }
+  /* phones, as in the reference: no visible "Read more"; the whole label
+     opens the project (its words stay for screen readers) */
+  .exhibit-info { position: relative; }
+  .ctas { margin: 0; padding: 0; }
+  .ctas a { position: static; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; white-space: nowrap; }
+  .ctas a::after { content: ""; position: absolute; inset: 0; z-index: 3; }
+  .ctas a:focus-visible { clip-path: none; width: auto; height: auto; }
+  .ctas a:focus-visible::after { outline: 2px solid var(--accent); outline-offset: 2px; }
+}
+@media (min-width: 761px) {
+  .moodle-sign { position: absolute; margin: 0; }
+  .js .moodle-sign:not([style*="left"]) { visibility: hidden; }
+}
 .vase.is-dragging .vase-hit { cursor: grabbing; }
 .book.is-held { z-index: 4; cursor: grabbing; }
 .book.is-held .book-card { display: none; }
