@@ -40,4 +40,8 @@ if (!isloggedin()) {
 if (isguestuser()) {
     $SESSION->theme_bloomymarsh_name = $name;
 }
+// Portfolio Visitor Analytics, when installed, starts or continues this browser's visitor record.
+if (isguestuser() && class_exists('\\local_bmanalytics\\tracker')) {
+    \local_bmanalytics\tracker::entered($name);
+}
 redirect($home);

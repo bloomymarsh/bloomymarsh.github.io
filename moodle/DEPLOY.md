@@ -149,3 +149,9 @@ checkout.
 - A Read more link in a private window → straight to the course as guest
   (Journey B).
 - Moodle notifications: Site administration → Notifications shows no errors.
+
+## Portfolio Visitor Analytics (optional plugin)
+
+`moodle/local/bmanalytics` adds an admin-only dashboard showing which projects visitors open, how far they read and when they return. To install it, copy the folder to `public/local/bmanalytics` on the server and run `php admin/cli/upgrade.php --non-interactive`.
+
+See `moodle/local/bmanalytics/README.md` for what is recorded, what is measured and what is inferred, the privacy and retention rules, and who can access the data. The theme works with or without it.

@@ -121,6 +121,18 @@ class course_renderer extends \core_course_renderer {
     }
 
     /**
+     * What the entrance says is done with the name: depends on whether visitor analytics is installed.
+     *
+     * @return string
+     */
+    protected function door_note(): string {
+        if (class_exists('\\local_bmanalytics\\tracker')) {
+            return get_string('doornote', 'local_bmanalytics', \local_bmanalytics\tracker::retention_days());
+        }
+        return get_string('namenote', 'theme_bloomymarsh');
+    }
+
+    /**
      * The name entrance, for visitors who have not given a name yet.
      *
      * @return string
@@ -137,7 +149,7 @@ class course_renderer extends \core_course_renderer {
                 'aria-describedby' => 'bm-door-note']) .
             html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]) .
             html_writer::tag('button', get_string('enter', 'theme_bloomymarsh'), ['type' => 'submit', 'class' => 'bm-pill']) .
-            html_writer::tag('p', get_string('namenote', 'theme_bloomymarsh'), ['id' => 'bm-door-note', 'class' => 'bm-door-note']),
+            html_writer::tag('p', $this->door_note(), ['id' => 'bm-door-note', 'class' => 'bm-door-note']),
             ['method' => 'post', 'action' => (new \core\url('/theme/bloomymarsh/enter.php'))->out(false), 'class' => 'bm-door-form']);
         return html_writer::tag('dialog', $form, ['class' => 'bm-door', 'id' => 'bm-door', 'open' => 'open',
             'aria-labelledby' => 'bm-door-title']);
