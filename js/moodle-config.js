@@ -1,6 +1,6 @@
 /**
  * moodle-config.js — where each Gallery project lives in the project
- * library (Moodle, served at /projects on the same domain).
+ * library (Moodle, behind the Cloudflare Worker: moodle/deploy/README.md).
  *
  * slug (the exhibit's id in index.html) → Moodle course id. The ids are
  * the ones moodle/cli/seed_projects.php prints after it creates the
@@ -10,7 +10,7 @@
  * does not exist.
  */
 export const MOODLE = {
-  base: '/projects/',
+  base: 'https://projects.bloomymarsh.workers.dev/projects/',
   courses: {
     interstice: 2,
     'sign-your-name': 3,
