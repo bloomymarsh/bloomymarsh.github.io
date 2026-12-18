@@ -1,0 +1,21 @@
+import worker from './projects-router.js';
+// Run: node moodle/worker/projects-router.test.mjs
+import assert from 'node:assert/strict';
+const seen = [];
+const MOODLE = { fetch: async (r) => { seen.push(['gcp', r.url, r.headers.get('host') ?? new URL(r.url).host, r.headers.get('x-forwarded-for')]); return new Response('gcp'); } };
+globalThis.fetch = async (r) => { seen.push(['render', r.url, r.headers.get('x-origin-key'), r.headers.get('x-forwarded-for')]); return new Response('render'); };
+const req = (p, h = {}) => new Request('https://projects.bloomymarsh.workers.dev' + p, { headers: { 'CF-Connecting-IP': '203.0.113.5', 'X-Forwarded-For': '6.6.6.6', ...h } });
+const both = { MOODLE, MOODLE_ORIGIN: 'https://old.example', ORIGIN_KEY: 'k', DEFAULT_ORIGIN: 'render' };
+assert.equal(await (await worker.fetch(req('/projects/x?a=1'), both)).text(), 'render');
+assert.deepEqual(seen.pop(), ['render', 'https://old.example/projects/x?a=1', 'k', '203.0.113.5']);
+assert.equal(await (await worker.fetch(req('/projects/x', { Cookie: 'a=b; bm_origin=gcp' }), both)).text(), 'gcp');
+assert.deepEqual(seen.pop(), ['gcp', 'http://projects.bloomymarsh.workers.dev/projects/x', 'projects.bloomymarsh.workers.dev', '203.0.113.5']);
+assert.equal(await (await worker.fetch(req('/projects/'), { ...both, DEFAULT_ORIGIN: 'gcp' })).text(), 'gcp');
+assert.equal(await (await worker.fetch(req('/projects/', { Cookie: 'bm_origin=render' }), { ...both, DEFAULT_ORIGIN: 'gcp' })).text(), 'render');
+const sw = await worker.fetch(req('/__origin/gcp'), both);
+assert.equal(sw.status, 302); assert.match(sw.headers.get('set-cookie'), /^bm_origin=gcp; Path=\/; Secure; HttpOnly; SameSite=Lax; Max-Age=86400$/);
+assert.match((await worker.fetch(req('/__origin/default'), both)).headers.get('set-cookie'), /^bm_origin=; .*Max-Age=0$/);
+assert.equal((await worker.fetch(req('/projects/'), { MOODLE_ORIGIN: 'x' })).status, 503);
+assert.equal((await worker.fetch(req('/'), both)).headers.get('location'), 'https://bloomymarsh.github.io/');
+assert.equal((await worker.fetch(req('/projects'), both)).status, 301);
+console.log('worker unit checks: all passed');

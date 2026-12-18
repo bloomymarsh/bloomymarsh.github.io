@@ -1,9 +1,11 @@
 # Project library (Moodle) — deployment
 
-> **Chosen setup:** a free Render web service (`moodle/docker/`) behind the Cloudflare Worker at
-> `https://projects.bloomymarsh.workers.dev/projects/`. Step by step: `moodle/docker/README.md`.
-> On a server of your own instead: `moodle/deploy/README.md`.
-> The options below remain for a later move to a custom domain.
+> **Chosen setup (migration in progress):** a free Google Cloud e2-micro with no public IPv4,
+> reached through Cloudflare Tunnel and Workers VPC from the Worker at
+> `https://projects.bloomymarsh.workers.dev/projects/`. Steps, costs and the Workers VPC beta
+> fallback: `moodle/deploy/gcp/README.md`; results: `moodle/deploy/gcp/MIGRATION-LOG.md`.
+> The Render service (`moodle/docker/`) stays as the rollback until the migration is verified;
+> after that, Render, Docker and the Oracle-era `moodle/deploy/install-server.sh` are removed.
 
 The portfolio (this repository, GitHub Pages) stays the landing page. Each
 Gallery project is a Moodle course in a project library at `/projects`.
