@@ -15,6 +15,7 @@
 #   2. the Cloudflare Tunnel token (Cloudflare dashboard → the tunnel → install command).
 # Both are stored only on this server. Running it again is safe: finished steps are skipped.
 set -euo pipefail
+cd /  # www-data cannot enter the SSH user's home (Moodle CLI chdir()s back to it)
 
 BRANCH=${BRANCH:-claude/gifted-shannon-4o9a50}
 RAW=${RAW:-https://raw.githubusercontent.com/bloomymarsh/bloomymarsh.github.io/$BRANCH}
