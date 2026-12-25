@@ -102,7 +102,7 @@ systemctl restart php$PHPV-fpm
 
 say "6/11 Moodle $MOODLE_RELEASE and the portfolio's theme and plugins"
 if [ ! -f "$APP/public/version.php" ]; then
-  tmp=$(mktemp -d)
+  tmp=$(mktemp -d -p /var/tmp)  # not /tmp: Debian 13 mounts it in RAM (~500 MB here)
   for url in "https://download.moodle.org/download.php/direct/stable503/moodle-$MOODLE_RELEASE.tgz" \
              "https://download.moodle.org/stable503/moodle-$MOODLE_RELEASE.tgz"; do
     curl -6 -fsSL "$url" -o "$tmp/moodle.tgz" && tar -tzf "$tmp/moodle.tgz" moodle/public/version.php >/dev/null 2>&1 && break
