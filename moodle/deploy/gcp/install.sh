@@ -257,7 +257,7 @@ apt-get update -q && apt-get install -y -q cloudflared
 install -d -m 700 /etc/cloudflared
 if [ ! -s /etc/cloudflared/token ]; then
   echo "Paste the tunnel token (Cloudflare dashboard → your tunnel → the long value after --token)."
-  read -rsp "Token (hidden): " TOKEN; echo
+  read -rsp "Token (hidden): " TOKEN; echo; TOKEN=${TOKEN//$'\r'/}; TOKEN=${TOKEN%% }; TOKEN=${TOKEN##* }  # accept the whole pasted command
   [ -n "$TOKEN" ] || die "no token given; run the script again when you have it"
   umask 077 && printf '%s' "$TOKEN" > /etc/cloudflared/token && unset TOKEN
 fi
