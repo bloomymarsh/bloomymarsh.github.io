@@ -126,6 +126,7 @@ rm -rf "$SRC" && mv "$SRC.new" "$SRC"
 rm -rf "$APP/public/theme/bloomymarsh" && cp -r "$SRC/moodle/theme/bloomymarsh" "$APP/public/theme/"
 for p in "$SRC"/moodle/local/*/; do n=$(basename "$p"); rm -rf "$APP/public/local/$n" && cp -r "$p" "$APP/public/local/"; done
 chown -R root:root "$APP"
+if [ -f "$APP/config.php" ]; then chown root:www-data "$APP/config.php"; chmod 640 "$APP/config.php"; fi  # keep it readable by PHP on re-runs
 install -d -o www-data -g www-data -m 750 "$DATA"
 install -d "$SITE" && ln -sfn "$APP/public" "$SITE/projects"
 
