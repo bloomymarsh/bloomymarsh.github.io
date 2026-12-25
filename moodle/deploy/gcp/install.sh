@@ -158,7 +158,7 @@ server {
 EOF
 ln -sfn /etc/nginx/sites-available/moodle /etc/nginx/sites-enabled/moodle
 rm -f /etc/nginx/sites-enabled/default
-nginx -t -q && systemctl reload nginx
+nginx -t -q && systemctl restart nginx  # not reload: the stock config holds 0.0.0.0:80, so binding 127.0.0.1:80 fails until a full restart
 
 say "8/11 Moodle database and site"
 if [ ! -f "$APP/config.php" ]; then
