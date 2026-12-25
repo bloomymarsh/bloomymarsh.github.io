@@ -189,7 +189,7 @@ if [ ! -f "$APP/config.php" ]; then
   $M "php $SRC/moodle/cli/seed_projects.php --moodle=$APP --portfolio=$SRC"
   echo
   echo "Choose the Moodle admin password now (user name: admin). It is typed here only."
-  $M "php $APP/admin/cli/reset_password.php --username=admin"
+  until $M "php $APP/admin/cli/reset_password.php --username=admin"; do echo "Not accepted; try again (8+ chars, a-z, A-Z, 0-9 and one of * - #)."; done
 else
   # Already installed: bring the database up to date with the code fetched above.
   su www-data -s /bin/sh -c "php $APP/admin/cli/upgrade.php --non-interactive" >/dev/null
