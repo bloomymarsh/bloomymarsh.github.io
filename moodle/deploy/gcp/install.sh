@@ -186,6 +186,9 @@ if [ ! -f "$APP/config.php" ]; then
     $M "php $APP/admin/cli/cfg.php --name=${kv%%=*} --set=${kv#*=}"
   done
   $M "php $APP/admin/cli/cfg.php --component=theme_bloomymarsh --name=portfoliourl --set=https://bloomymarsh.github.io/"
+  # New courses get Guest access switched on (status 0 = enabled), so visitors can open every course.
+  $M "php $APP/admin/cli/cfg.php --component=enrol_guest --name=defaultenrol --set=1"
+  $M "php $APP/admin/cli/cfg.php --component=enrol_guest --name=status --set=0"
   # The six portfolio projects, in the same order as before, so they get course ids 2-7 again.
   $M "php $SRC/moodle/cli/seed_projects.php --moodle=$APP --portfolio=$SRC"
   echo
