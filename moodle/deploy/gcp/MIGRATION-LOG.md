@@ -100,3 +100,18 @@ remains the rollback: set `DEFAULT_ORIGIN=render` (Workers → projects → Sett
 
 Still to do: watch `vnstat -m` and the billing report for a few days; then remove Render and the
 Oracle/Render remnants from the repository and update README.md (asks the owner first).
+
+## 2026-12-25 — Render removed; Library of Curiosity added as courses
+
+- Worker `projects` now only serves Google Cloud (version `e20b4bdb-e121-4b5f-9090-f04300a2a20f`):
+  the Render fallback, the `__origin` test switch and the bindings `MOODLE_ORIGIN`, `DEFAULT_ORIGIN`
+  and secret `ORIGIN_KEY` are gone. Checked after deploy: catalogue 200 (6 courses), home 200,
+  `/` → portfolio.
+- Removed from the repository: `render.yaml`, `moodle/docker/` (the Render image),
+  `moodle/deploy/install-server.sh` and its guide (Oracle-era), and `moodle/DEPLOY.md`, replaced by
+  `moodle/README.md`.
+- The Render service itself is deleted by the owner in the Render dashboard.
+- `projects.json` gained the 7 Library of Curiosity items (text and links exactly as on the
+  portfolio); `seed_projects.php` puts projects in the categories *Gallery of Play* and *Library of
+  Curiosity*, creates missing courses and leaves existing courses' content alone (`--update` to
+  rewrite). Tested locally: 13 courses, two categories, a second run changes nothing.

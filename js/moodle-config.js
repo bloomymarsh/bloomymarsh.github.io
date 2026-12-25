@@ -1,6 +1,6 @@
 /**
  * moodle-config.js — where each Gallery project lives in the project
- * library (Moodle, behind the Cloudflare Worker: moodle/deploy/README.md).
+ * library (Moodle, behind the Cloudflare Worker: moodle/README.md).
  *
  * slug (the exhibit's id in index.html) → Moodle course id. The ids are
  * the ones moodle/cli/seed_projects.php prints after it creates the

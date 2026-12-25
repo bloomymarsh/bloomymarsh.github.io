@@ -2,7 +2,7 @@
 
 ```
 bloomymarsh.github.io (GitHub Pages)
-   │ links, and the live course list (fetch of /local/bmcatalogue/courses.php)
+   │ links
    ▼
 https://projects.bloomymarsh.workers.dev/projects/   Cloudflare Worker "projects" (free plan)
    │ Workers VPC Service binding (MOODLE)        ← no caching anywhere on this path
@@ -42,12 +42,10 @@ If it gets a price, or stops working for this setup, the fallback in order of pr
 
 1. **Public IPv4 on the VM (about $3.65/month).** Reserve nothing: edit the VM's network interface,
    set *External IPv4 address* to *Ephemeral*, put Caddy or certbot on it with a `<ip>.sslip.io`
-   name, and point the Worker's `MOODLE_ORIGIN` at it (the Worker already supports that mode).
-   Ask before doing this: it is a paid resource.
+   name, and have the Worker fetch that address instead of the VPC binding (the Worker had this
+   mode until 2026-12-25; it is in the git history). Ask before doing this: it is a paid resource.
 2. **A domain of your own (about $10/year).** Add it to Cloudflare; a tunnel *published application*
    then gives `learn.<your-domain>` directly, with no Workers VPC.
-3. **Rollback to Render** (free, but it forgets every change when it sleeps): set the Worker variable
-   `DEFAULT_ORIGIN=render`. Only while the Render service still exists.
 
 ## Steps that need you (no passwords or tokens go into a chat)
 
@@ -102,29 +100,20 @@ If it gets a price, or stops working for this setup, the fallback in order of pr
     ```
     It takes about 15 minutes. It asks you to choose the Moodle admin password, then for the
     tunnel token. Both are hidden as you type and stay on the server.
-11. Tell Claude the last lines it printed (the self-test). Claude then creates the Workers VPC
-    Service, binds it to the Worker with `DEFAULT_ORIGIN=render` (visitors still go to Render), and
-    tests everything through `https://projects.bloomymarsh.workers.dev/__origin/gcp`.
+11. Then the Workers VPC Service (type http, 127.0.0.1:80, the tunnel's ID) is created and bound
+    to the Worker as `MOODLE` (Cloudflare API or dashboard: Workers → projects → Bindings).
 
-## Test switch, cutover and rollback
+Done on 2026-12-25; every check passed on the real path (see MIGRATION-LOG.md). Still open:
+outbound data and the billing report over a full month, and a test run of the backup
+(`sudo systemctl start moodle-backup`, then `sudo ls /var/backups/moodle`).
 
-- `https://projects.bloomymarsh.workers.dev/__origin/gcp` → this browser uses Google Cloud (1 day).
-- `…/__origin/render` → this browser uses Render. `…/__origin/default` → back to the default.
-- Cutover (after the checklist passes and you approve): Worker variable `DEFAULT_ORIGIN=gcp`.
-- Rollback: `DEFAULT_ORIGIN=render`.
+## If the server is down
 
-## Verification checklist (results go in MIGRATION-LOG.md)
-
-- [ ] Tunnel connected (install self-test, and Cloudflare dashboard shows the tunnel *Healthy*).
-- [ ] Worker → VPC Service → tunnel → Nginx returns Moodle pages over `__origin/gcp`.
-- [ ] Admin sign-in works; session cookie is `Secure`, `HttpOnly`, path `/projects/`.
-- [ ] Catalogue JSON lists the visible courses; a new/hidden/renamed course shows up within one
-      reload; GitHub Pages renders it.
-- [ ] SCORM 1.2 demo: two browsers get two separate demo learners, separate attempts and scores.
-- [ ] Moodle records the real visitor IP (from the Worker), not a spoofed `X-Forwarded-For`.
-- [ ] No `CF-Cache-Status: HIT` and no shared caching on pages, sign-in, SCORM launch or tracking.
-- [ ] `vnstat -m` and Google Cloud billing show outbound data well under 1 GB.
-- [ ] Backups: `sudo systemctl start moodle-backup` makes files in `/var/backups/moodle`.
+- Tunnel: `sudo systemctl status cloudflared-moodle` and `journalctl -u cloudflared-moodle -n 30`.
+  Cloudflare dashboard → Networking → Tunnels should show `moodle-gcp` as *Healthy*.
+- Web: `sudo systemctl status nginx php8.4-fpm mariadb`.
+- The VM itself: Compute Engine → VM instances; *Start* it if it is stopped (it stops when the free
+  trial ends without an upgrade to a paid account).
 
 ## Day-to-day
 

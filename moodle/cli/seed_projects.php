@@ -5,13 +5,20 @@
 // project's description and recording, a "Links" section with its links,
 // tags for the catalogue, and guest access switched on.
 //
+// Each project's "category" names its course category (created when missing; Moodle's untouched
+// default "Category 1" is renamed to the first one instead of being left empty).
+//
+// Courses that already exist are only moved into their category and order; their content is
+// left alone, so edits made in Moodle survive. Pass --update to rewrite them from projects.json.
+//
 // Usage (as the web server user, from anywhere):
-//   php moodle/cli/seed_projects.php --moodle=/path/to/moodle --portfolio=/path/to/bloomymarsh.github.io
+//   php moodle/cli/seed_projects.php --moodle=/path/to/moodle --portfolio=/path/to/bloomymarsh.github.io [--update]
 // Prints the slug → course id mapping for js/moodle-config.js.
 
 define('CLI_SCRIPT', true);
 
-$opts = getopt('', ['moodle:', 'portfolio:']);
+$opts = getopt('', ['moodle:', 'portfolio:', 'update']);
+$update = isset($opts['update']);
 if (empty($opts['moodle']) || empty($opts['portfolio'])) {
     fwrite(STDERR, "Usage: php seed_projects.php --moodle=DIR --portfolio=DIR\n");
     exit(1);
@@ -25,7 +32,20 @@ require_once($CFG->libdir . '/resourcelib.php');
 \core\session\manager::set_user(get_admin());
 $projects = json_decode(file_get_contents($portfolio . '/moodle/projects.json'), true, 512, JSON_THROW_ON_ERROR);
 $fs = get_file_storage();
-$category = core_course_category::get_default();
+
+/** The course category with this name, created when missing. */
+function seed_category(string $name): core_course_category {
+    global $DB;
+    if ($id = $DB->get_field('course_categories', 'id', ['name' => $name, 'parent' => 0], IGNORE_MULTIPLE)) {
+        return core_course_category::get($id);
+    }
+    $default = core_course_category::get_default();
+    if ($default->name === 'Category 1') { // Moodle's own default, never renamed: reuse it
+        $default->update(['name' => $name]);
+        return core_course_category::get($default->id);
+    }
+    return core_course_category::create(['name' => $name, 'parent' => 0]);
+}
 
 /** Adds a portfolio file to a Moodle file area (cleared by the caller first). */
 function seed_file(int $contextid, string $component, string $area, int $itemid, string $path): string {
@@ -36,14 +56,25 @@ function seed_file(int $contextid, string $component, string $area, int $itemid,
 }
 
 $map = [];
-foreach ($projects as $sort => $p) {
+$order = [];
+foreach ($projects as $p) {
+    $category = seed_category($p['category'] ?? 'Projects');
+    $sort = $order[$category->id] = ($order[$category->id] ?? 0) + 1;
+    $course = $DB->get_record('course', ['shortname' => $p['slug']]);
+    if ($course && !$update) {
+        if ($course->category != $category->id) {
+            move_courses([$course->id], $category->id);
+        }
+        $DB->set_field('course', 'sortorder', $category->id * 10000 + $sort, ['id' => $course->id]);
+        $map[$p['slug']] = (int) $course->id;
+        continue;
+    }
     $summary = '';
     foreach ($p['summary'] as $para) {
         $summary .= html_writer::tag('p', s($para));
     }
     $meta = html_writer::tag('p', s($p['meta']), ['class' => 'project-meta']);
 
-    $course = $DB->get_record('course', ['shortname' => $p['slug']]);
     $data = (object) [
         'fullname' => $p['title'], 'shortname' => $p['slug'], 'category' => $category->id,
         'summary' => $summary . $meta, 'summaryformat' => FORMAT_HTML,
@@ -90,7 +121,8 @@ foreach ($projects as $sort => $p) {
 
     // Section 2, "Links": each of the project's links as a URL activity (replaced on every run).
     $links = $DB->get_record('course_sections', ['course' => $course->id, 'section' => 2], '*', MUST_EXIST);
-    course_update_section($course, $links, ['name' => 'Links', 'summary' => '', 'summaryformat' => FORMAT_HTML]);
+    course_update_section($course, $links, ['name' => 'Links', 'summary' => '', 'summaryformat' => FORMAT_HTML,
+        'visible' => $p['links'] ? 1 : 0]); // no links: no empty "Links" heading
     foreach (get_fast_modinfo($course)->get_section_info(2)->get_sequence_cm_infos() as $cm) {
         course_delete_module($cm->id);
     }
@@ -102,7 +134,7 @@ foreach ($projects as $sort => $p) {
         ]);
     }
 
-    $DB->set_field('course', 'sortorder', $category->id * 10000 + $sort + 1, ['id' => $course->id]);
+    $DB->set_field('course', 'sortorder', $category->id * 10000 + $sort, ['id' => $course->id]);
     $map[$p['slug']] = (int) $course->id;
 }
 fix_course_sortorder();
