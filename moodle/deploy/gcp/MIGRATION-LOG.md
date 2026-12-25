@@ -85,4 +85,18 @@ Results through `https://projects.bloomymarsh.workers.dev` with the test switch 
 | Demo learners refused grader report, participants, Site administration, course editing | pass |
 | Visitor IP: real address recorded; client-sent `X-Forwarded-For: 6.6.6.6` ignored | pass |
 
-Not yet done: production cutover (`DEFAULT_ORIGIN=gcp`), which needs the owner's approval.
+Test course 8 deleted afterwards.
+
+Server load after install and tests: memory 548 of 964 MB used (415 MB available), swap 116 MB
+of 2 GB, disk 5.3 of 30 GB (19 %). Outbound (`tx`, the 1 GB free allowance): 9.8 MB on the
+install day, mostly the tests.
+
+## 2026-12-25 — cutover (approved by the owner)
+
+Worker variable `DEFAULT_ORIGIN` changed from `render` to `gcp` (Worker version
+`dcff1e70-9bfb-4184-8923-c46ebbe60c01`). Without the test cookie the catalogue now answers from
+Google Cloud (200, 6 courses, ~0.35 s; Render answered 404 for it). Render is untouched and
+remains the rollback: set `DEFAULT_ORIGIN=render` (Workers → projects → Settings → Variables).
+
+Still to do: watch `vnstat -m` and the billing report for a few days; then remove Render and the
+Oracle/Render remnants from the repository and update README.md (asks the owner first).
