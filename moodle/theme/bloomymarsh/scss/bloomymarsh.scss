@@ -112,7 +112,7 @@ body.bm-visitor.path-course-view, body.bm-visitor.path-course {
     width: 185px;
     height: 46px;
     background: url([[pix:theme|frames/box]]) center / 100% 100% no-repeat;
-    &:hover, &:focus-within { background-image: url([[pix:theme|frames/box-accent]]); }
+    &:hover, &:focus-within { background-image: url([[pix:theme|frames/box-accent]]), url([[pix:theme|frames/box]]); }  // box stays if the orange one fails
 }
 .bm-select {
     width: 100%;
@@ -187,7 +187,7 @@ body.bm-visitor.path-course-view, body.bm-visitor.path-course {
     background: url([[pix:theme|frames/box]]) center / 100% 100% no-repeat;
     font: inherit;
     color: $bm-ink;
-    &:hover, &:focus { background-image: url([[pix:theme|frames/box-accent]]); }
+    &:hover, &:focus { background-image: url([[pix:theme|frames/box-accent]]), url([[pix:theme|frames/box]]); }  // box stays if the orange one fails
     &:focus, &:focus-visible { outline: 0; box-shadow: none; }  // the box's line turns orange instead
 }
 .bm-door-note { font-size: .78rem; text-align: center; opacity: .85; margin: 0; }

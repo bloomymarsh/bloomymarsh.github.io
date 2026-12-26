@@ -53,6 +53,7 @@ moodle/theme/bloomymarsh/fonts/Noe-Display-Regular-Italic.woff2
 moodle/theme/bloomymarsh/fonts/Noe-Text-Regular.woff2
 moodle/theme/bloomymarsh/lang/en/theme_bloomymarsh.php
 moodle/theme/bloomymarsh/lib.php
+moodle/theme/bloomymarsh/pix/frames/box-accent.svg
 moodle/theme/bloomymarsh/pix/frames/box.svg
 moodle/theme/bloomymarsh/pix/frames/frame01-opening.svg
 moodle/theme/bloomymarsh/pix/frames/frame01.svg
