@@ -161,6 +161,15 @@ body:not(.editing) .course-content {
 }
 .bm-embed:fullscreen .bm-embed-full { display: none; }
 .bm-embed-link { font-size: .85rem; }
+// an iframe pasted straight into a section's HTML: full width, 16:10
+.course-content .summarytext iframe { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; border: 1.5px solid $bm-ink; border-radius: 10px; }
+.course-content .summarytext .bm-embed iframe { height: 100%; aspect-ratio: auto; border: 0; border-radius: 0; }
+
+// visitors' left column: the page's headings
+.bm-toc ol { list-style: none; margin: 1rem 0 0; padding: 0 0 0 1.75rem; }
+.bm-toc li { margin: 0 0 .7rem; }
+.bm-toc a { text-decoration: none; color: $bm-ink; }
+.bm-toc a:hover, .bm-toc a:focus-visible, .bm-toc a[aria-current] { color: $bm-accent; }
 
 // ---- Do you think...? (local_bmreact) ----
 .bm-react {
@@ -168,9 +177,9 @@ body:not(.editing) .course-content {
     margin-left: calc(15px + 1rem);  // in line with the section titles above
     padding: 2rem 0 3rem;
     border-top: 1.5px solid $bm-ink;
-    h3 { font-family: "Amperzand", $bm-serif; font-size: 2rem; letter-spacing: .02em; margin-bottom: 1rem; }
+    h3 { font-family: $bm-serif; font-size: 1.6rem; font-weight: 400; margin-bottom: 1rem; }
 }
-.bm-like-form { display: flex; align-items: center; gap: 1rem; }
+.bm-like-form { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.6rem; }
 .bm-like, .bm-post {
     display: inline-flex;
     align-items: center;

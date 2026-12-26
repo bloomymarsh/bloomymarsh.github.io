@@ -118,11 +118,47 @@ class core_renderer extends \theme_boost\output\core_renderer {
             return $html;
         }
         $this->page->requires->js_init_code(self::EMBED_JS);
+        if ($this->is_visitor()) {
+            $this->page->requires->js_init_code(self::TOC_JS);
+        }
         if (class_exists('\\local_bmreact\\widget')) {
             $html .= \local_bmreact\widget::render($this->page->course);
         }
         return $html;
     }
+
+    /**
+     * Visitors' left column: the page's own headings, each a jump link; the one being read is marked.
+     */
+    const TOC_JS = <<<'JS'
+(function() {
+    var drawer = document.querySelector('.drawer-left .drawercontent');
+    var heads = [].slice.call(document.querySelectorAll('.course-content .summarytext h4, #bm-react > h3'));
+    if (!drawer || !heads.length) { return; }
+    var nav = document.createElement('nav'), list = document.createElement('ol'), links = [];
+    nav.className = 'bm-toc';
+    nav.setAttribute('aria-label', 'On this page');
+    heads.forEach(function(h, i) {
+        h.id = h.id || 'bm-part-' + (i + 1);
+        var li = document.createElement('li'), a = document.createElement('a');
+        a.href = '#' + h.id;
+        a.textContent = h.textContent;
+        li.appendChild(a);
+        list.appendChild(li);
+        links.push(a);
+    });
+    nav.appendChild(list);
+    drawer.appendChild(nav);
+    if (!('IntersectionObserver' in window)) { return; }
+    var mark = function(id) {
+        links.forEach(function(a) { a.toggleAttribute('aria-current', a.hash === '#' + id); });
+    };
+    var seen = new IntersectionObserver(function(entries) {
+        entries.forEach(function(e) { if (e.isIntersecting) { mark(e.target.id); } });
+    }, {rootMargin: '0px 0px -70% 0px'});
+    heads.forEach(function(h) { seen.observe(h); });
+})();
+JS;
 
     /**
      * A link alone in its paragraph, to a site on this list, becomes a framed embed with a full-screen
