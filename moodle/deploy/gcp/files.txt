@@ -6,6 +6,8 @@ assets/media/pony-park.jpg
 assets/media/pony-park.mp4
 assets/media/signyournamenew.jpg
 assets/media/signyournamenew.mp4
+moodle/casestudies/carbon-catchers.json
+moodle/cli/seed_casestudy.php
 moodle/cli/seed_projects.php
 moodle/local/bmanalytics/README.md
 moodle/local/bmanalytics/classes/privacy/provider.php
@@ -41,6 +43,16 @@ moodle/local/bmdemo/lang/en/local_bmdemo.php
 moodle/local/bmdemo/launch.php
 moodle/local/bmdemo/settings.php
 moodle/local/bmdemo/version.php
+moodle/local/bmreact/classes/api.php
+moodle/local/bmreact/classes/privacy/provider.php
+moodle/local/bmreact/classes/widget.php
+moodle/local/bmreact/db/access.php
+moodle/local/bmreact/db/install.xml
+moodle/local/bmreact/lang/en/local_bmreact.php
+moodle/local/bmreact/moderate.php
+moodle/local/bmreact/react.php
+moodle/local/bmreact/settings.php
+moodle/local/bmreact/version.php
 moodle/projects.json
 moodle/theme/bloomymarsh/classes/output/core/course_renderer.php
 moodle/theme/bloomymarsh/classes/output/core_renderer.php

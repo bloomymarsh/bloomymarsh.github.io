@@ -16,7 +16,7 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'theme_bloomymarsh';
-$plugin->version   = 2026122601;
+$plugin->version   = 2026122700;
 $plugin->requires  = 2026100200; // Moodle 5.3.
 $plugin->maturity  = MATURITY_BETA;
 $plugin->release   = '0.1';

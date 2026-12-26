@@ -37,6 +37,31 @@ The six Gallery exhibits on the portfolio link to their courses by id (`js/moodl
 `interstice` 2, `sign-your-name` 3, `pony-park` 4, `memory-tree` 5, `carbon-catchers` 6,
 `cennamo-interview` 7). Edit that file only if one of those courses is deleted and made again.
 
+## Case study pages
+
+Each project course is one scrolling page: an intro, then the sections WHY, HOW, WHERE and WHAT,
+then "Do you think...?" (likes and the discussion). There are no Next buttons.
+
+- **Edit the text:** turn editing on, then edit each section's name and summary. The summary is the
+  content. In the HTML view, `<dl class="bm-facts">` makes the Role / Software / Team box and
+  `<div class="bm-pair">` puts two pictures side by side.
+- **Embeds:** put a link alone in its own paragraph. Links to YouTube, Figma, Canva (view links),
+  Google Slides, `bloomymarsh.github.io` and `*.replit.app` become a frame with a Full screen button.
+  The plain link stays under it, for browsers or sites that refuse the frame. Other links stay links.
+- **Animated cover:** Course settings → Portfolio → *Cover loop (video URL)*. Use a short MP4 on
+  GitHub Pages (`https://bloomymarsh.github.io/assets/...`). The course image is the still, shown
+  when the video can't play or the visitor asked for less motion.
+- **Media:** host pictures and videos on GitHub Pages (`assets/projects/<slug>/`), not in Moodle.
+  The server has 1 GB of free outbound data a month.
+- **Discussion:** posts are anonymous unless the visitor ticks *Show a name*. Names are not
+  checked. By default a post waits for review in Site administration → Reports → *Project
+  discussion: review posts*. To publish straight away, change Site administration → Plugins →
+  Local plugins → *Project reactions* → *New posts*. Spam limits: a hidden trap field, at least
+  3 seconds on the page, 2–1000 characters, at most 2 links, 3 posts per browser per 10 minutes,
+  20 per project per hour.
+- **Rebuild a course from the repository** (replaces its sections and deletes its activities):
+  `cd / && sudo -u www-data php /opt/bloomymarsh/moodle/cli/seed_casestudy.php --moodle=/var/www/moodle --portfolio=/opt/bloomymarsh --slug=carbon-catchers`
+
 ## Visitors
 
 - Visitors never register. They browse as Moodle's guest account. The name they type on the

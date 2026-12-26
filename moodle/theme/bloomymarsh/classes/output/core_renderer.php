@@ -46,20 +46,6 @@ class core_renderer extends \theme_boost\output\core_renderer {
         }
         if ($this->is_visitor()) {
             $additionalclasses[] = 'bm-visitor';
-            if (strpos($this->page->pagetype, 'course-view') === 0) {
-                // The reference's Next button: walk the course one section at a time.
-                $this->page->requires->js_init_code('(function(next) {
-                    var s = [].slice.call(document.querySelectorAll(".course-section"))
-                        .filter(function(e) { return e.offsetParent; });
-                    s.slice(0, -1).forEach(function(e, i) {
-                        var a = document.createElement("a");
-                        a.className = "bm-pill bm-next";
-                        a.href = "#" + s[i + 1].id;
-                        a.textContent = next;
-                        e.appendChild(a);
-                    });
-                })(' . json_encode(get_string('next', 'theme_bloomymarsh')) . ');');
-            }
         }
         return parent::body_attributes($additionalclasses);
     }
@@ -118,6 +104,67 @@ class core_renderer extends \theme_boost\output\core_renderer {
         }
         return parent::standard_top_of_body_html() . $door;
     }
+
+    /**
+     * Under a course page: the "Do you think...?" block (likes and discussion, when local_bmreact is
+     * installed), and the script that turns links to embeddable sites into frames.
+     *
+     * @param bool $onlyifnotcalledbefore
+     * @return string
+     */
+    public function course_content_footer($onlyifnotcalledbefore = false) {
+        $html = parent::course_content_footer($onlyifnotcalledbefore);
+        if (!str_starts_with($this->page->pagetype, 'course-view-') || $this->page->course->id == SITEID) {
+            return $html;
+        }
+        $this->page->requires->js_init_code(self::EMBED_JS);
+        if (class_exists('\\local_bmreact\\widget')) {
+            $html .= \local_bmreact\widget::render($this->page->course);
+        }
+        return $html;
+    }
+
+    /**
+     * A link alone in its paragraph, to a site on this list, becomes a framed embed with a full-screen
+     * button. Only sites that allow framing are listed; anything else stays a link (nothing is bypassed).
+     */
+    const EMBED_JS = <<<'JS'
+(function() {
+    var rules = [
+        [/^https:\/\/(www\.)?youtube\.com\/watch\?.*v=([\w-]{11})/, function(m) { return 'https://www.youtube-nocookie.com/embed/' + m[2]; }],
+        [/^https:\/\/youtu\.be\/([\w-]{11})/, function(m) { return 'https://www.youtube-nocookie.com/embed/' + m[1]; }],
+        [/^https:\/\/www\.figma\.com\/(deck|file|design|proto|board)\//, function(m, u) { return 'https://www.figma.com/embed?embed_host=share&url=' + encodeURIComponent(u); }],
+        [/^https:\/\/www\.canva\.com\/design\/[\w-]+\/[\w-]+\/view/, function(m, u) { return u.split('?')[0] + '?embed'; }],
+        [/^https:\/\/docs\.google\.com\/presentation\/d\/([\w-]+)/, function(m) { return 'https://docs.google.com/presentation/d/' + m[1] + '/embed'; }],
+        [/^https:\/\/bloomymarsh\.github\.io\//, function(m, u) { return u; }],
+        [/^https:\/\/[\w-]+\.replit\.app\//, function(m, u) { return u; }, 'camera; microphone']
+    ];
+    document.querySelectorAll('.course-section .summarytext p > a:only-child').forEach(function(a) {
+        if (a.parentNode.textContent.trim() !== a.textContent.trim()) { return; }
+        for (var i = 0; i < rules.length; i++) {
+            var m = a.href.match(rules[i][0]);
+            if (!m) { continue; }
+            var box = document.createElement('div'), f = document.createElement('iframe'), b = document.createElement('button');
+            box.className = 'bm-embed';
+            f.src = rules[i][1](m, a.href);
+            f.title = a.textContent;
+            f.loading = 'lazy';
+            f.allowFullscreen = true;
+            f.setAttribute('allow', 'fullscreen; autoplay; encrypted-media; picture-in-picture' + (rules[i][2] ? '; ' + rules[i][2] : ''));
+            f.referrerPolicy = 'strict-origin-when-cross-origin';
+            b.type = 'button';
+            b.className = 'bm-embed-full';
+            b.textContent = 'Full screen';
+            b.addEventListener('click', function() { (box.requestFullscreen || box.webkitRequestFullscreen).call(box); });
+            box.appendChild(f);
+            box.appendChild(b);
+            a.parentNode.parentNode.insertBefore(box, a.parentNode);
+            a.parentNode.classList.add('bm-embed-link');  // the plain link stays, for when the site refuses the frame
+            break;
+        }
+    });
+})();
+JS;
 
     /**
      * The portfolio landing page.

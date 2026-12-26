@@ -1,0 +1,24 @@
+{
+  "shortname": "carbon-catchers",
+  "fullname": "Carbon Catchers: AMNH EarthFest 2024",
+  "cover": "{{media}}/assets/media/amnhnew.mp4",
+  "intro": "<p class=\"bm-lede\">A web AR game at the American Museum of Natural History, spring 2024.</p>",
+  "sections": [
+    {
+      "name": "WHY",
+      "html": "<h4>Problem</h4><p>Most climate education puts the weight on the individual. It asks you to shrink your carbon footprint and feel bad about your choices. I kept noticing that this makes people feel guilty more than it helps them understand.</p><h4>Solution rationale</h4><p>Carbon Catchers took another route. The game teaches carbon capture through marine food chains and the animals that depend on them. Visitors learn how the ocean stores carbon by playing a part in it.</p>"
+    },
+    {
+      "name": "HOW",
+      "html": "<dl class=\"bm-facts\"><dt>My role</dt><dd>AR Developer</dd><dt>The software</dt><dd>8th Wall and Three.js</dd><dt>Team size</dt><dd>Three UI/UX designers, three developers, two museum scientists and one project manager</dd></dl><p>I designed and built the Tuna diorama, which is one of the six playable experiences in the game. I worked on the movement, collision detection, animation and gameplay scripting. In my diorama you guide a tuna to catch flying fish in open water. The hard part was making the ecology readable through play alone. I wanted players to get it without reading a single instruction.</p><p>The game was a partnership between the Digital Futures Institute at Teachers College, LEAP STC at Columbia Engineering and AMNH. Our lead Eozin Che showed me what education technology in a science museum can offer beyond physical dioramas.</p>"
+    },
+    {
+      "name": "WHERE",
+      "html": "<figure><video src=\"{{media}}/assets/media/amnhnew.mp4\" poster=\"{{media}}/assets/media/amnhnew.jpg\" controls muted loop playsinline preload=\"none\"></video><figcaption>Gameplay footage of the Tuna diorama.</figcaption></figure><div class=\"bm-pair\"><figure><img src=\"{{media}}/assets/projects/carbon-catchers/ui-testing.jpg\" alt=\"A phone screenshot from testing the game's interface\" loading=\"lazy\" width=\"540\" height=\"1169\"><figcaption>A screenshot from UI testing.</figcaption></figure><figure><img src=\"{{media}}/assets/projects/carbon-catchers/onboarding.jpg\" alt=\"Marsha helping a young visitor hold up a phone at a diorama\" loading=\"lazy\" width=\"1400\" height=\"1050\"><figcaption>I couldn't find the screen recording of the working game. This photo shows me onboarding a young visitor and helping them point the phone to start the AR experience.</figcaption></figure></div><p><a href=\"https://www.tc.columbia.edu/articles/2024/may/exploring-biodiversity-through-virtual-reality-/\">Read the Teachers College article</a></p>"
+    },
+    {
+      "name": "WHAT",
+      "html": "<h4>Impact</h4><p>The game ran across six dioramas in the Milstein Hall of Ocean Life during EarthFest 2024. More than 2,000 visitors played it.</p>"
+    }
+  ]
+}

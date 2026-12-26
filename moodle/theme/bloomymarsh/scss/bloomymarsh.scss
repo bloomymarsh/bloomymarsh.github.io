@@ -79,8 +79,8 @@ body.bm-visitor.path-course-view, body.bm-visitor.path-course {
     .courseindex-chevron, .courseindex-collapsemenu, .section-collapsemenu, .course-section-header .icons-collapse-expand,
     .bulkenabled, .activity-header { display: none !important; }
     .course-section .content, .course-section .summarytext, .course-section .section-item > .collapse { padding-left: 0; margin-left: 0; }
-    // Section 0 ("General") only shows when it holds something.
-    #section-0:not(:has(.activity)), .courseindex-section[data-number="0"]:not(:has(.courseindex-cm)) { display: none; }
+    // Section 0 ("General") only shows when it holds something: the case study's intro, or activities.
+    #section-0:not(:has(.activity)):not(:has(.summarytext > *)), .courseindex-section[data-number="0"] { display: none; }
     .course-content .course-section {
         border: 0;
         border-radius: 0;
@@ -97,7 +97,129 @@ body.bm-visitor.path-course-view, body.bm-visitor.path-course {
     .courseindex .courseindex-item.active, .courseindex .courseindex-item.pageitem { background: transparent; color: $bm-accent; }
     .courseindex .courseindex-item.pageitem a { color: $bm-accent; }
 }
-.bm-next { float: right; margin-top: 1rem; }
+
+// ---- case study: one scrolling page, WHY / HOW / WHERE / WHAT ----
+body:not(.editing) .course-content {
+    #section-0 .course-section-header { display: none !important; }  // no "General" heading over the intro (beats .d-flex)
+    .section-content-inner:not(:has(li)) { display: none; }  // the empty activity list Boost draws per section
+    .course-section .content > div:has(.summarytext) { padding-left: 1rem !important; }
+}
+#region-main .course-content {
+    .course-section .sectionname {
+        font-family: "Amperzand", $bm-serif;
+        font-size: 2.3rem;
+        letter-spacing: .04em;
+        margin-bottom: .8rem;
+    }
+    .summarytext {
+        max-width: 42rem;
+        font-size: 1.08rem;
+        line-height: 1.65;
+        h4 { font-family: $bm-serif; font-size: 1.15rem; font-weight: 700; margin: 1.4rem 0 .4rem; }
+        figure { margin: 0 0 1.6rem; }
+        figcaption { font-size: .85rem; color: $bm-ink-soft; margin-top: .45rem; line-height: 1.45; }
+        video, img { display: block; width: 100%; height: auto; border-radius: 10px; background: $bm-paper; }
+    }
+    .bm-hero { margin-bottom: 1rem; }
+    .bm-lede { font-size: 1.2rem; color: $bm-ink-soft; }
+    .bm-facts {
+        display: grid;
+        grid-template-columns: max-content 1fr;
+        gap: .5rem 1.4rem;
+        margin: 0 0 1.4rem;
+        padding: 1.1rem 1.3rem;
+        border: 1.5px solid $bm-ink;
+        border-radius: 10px;
+        background: $bm-paper-2;
+        dt { font-weight: 700; }
+        dd { margin: 0; }
+    }
+    .bm-pair { display: grid; grid-template-columns: 1fr 2fr; gap: 1.2rem; align-items: start; }
+}
+.bm-embed {
+    position: relative;
+    aspect-ratio: 16 / 10;
+    margin: 0 0 .5rem;
+    border: 1.5px solid $bm-ink;
+    border-radius: 10px;
+    overflow: hidden;
+    background: $bm-paper;
+    iframe { width: 100%; height: 100%; border: 0; display: block; }
+    &:fullscreen { border: 0; border-radius: 0; }
+}
+.bm-embed-full {
+    position: absolute;
+    right: .6rem;
+    bottom: .6rem;
+    padding: .3rem .8rem;
+    border: 1.5px solid $bm-ink;
+    border-radius: 999px;
+    background: $bm-paper-2;
+    font: inherit;
+    font-size: .85rem;
+    color: $bm-ink;
+    &:hover, &:focus-visible { border-color: $bm-accent; color: $bm-accent; }
+}
+.bm-embed:fullscreen .bm-embed-full { display: none; }
+.bm-embed-link { font-size: .85rem; }
+
+// ---- Do you think...? (local_bmreact) ----
+.bm-react {
+    max-width: 42rem;
+    margin-left: calc(15px + 1rem);  // in line with the section titles above
+    padding: 2rem 0 3rem;
+    border-top: 1.5px solid $bm-ink;
+    .sectionname { font-family: "Amperzand", $bm-serif; font-size: 2.3rem; letter-spacing: .04em; }
+    h4 { font-family: $bm-serif; font-size: 1.15rem; font-weight: 700; margin: 1.6rem 0 .6rem; }
+}
+.bm-like-form { display: flex; align-items: center; gap: 1rem; }
+.bm-like, .bm-post {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .55rem 1.2rem;
+    border: 1.5px solid $bm-ink;
+    border-radius: 999px;
+    background: $bm-paper-2;
+    font: inherit;
+    color: $bm-ink;
+    cursor: pointer;
+    &:hover, &:focus-visible { border-color: $bm-accent; color: $bm-accent; }
+}
+.bm-heart { font-size: 1.15rem; line-height: 1; color: $bm-ink-soft; }
+.bm-like[aria-pressed="true"] .bm-heart { color: $bm-accent; }
+.bm-like-count { color: $bm-ink-soft; }
+.bm-post-form {
+    textarea, input[type="text"] {
+        width: 100%;
+        padding: .7rem .9rem;
+        border: 1.5px solid $bm-ink;
+        border-radius: 10px;
+        background: $bm-paper-2;
+        font: inherit;
+        &:focus { outline: 0; border-color: $bm-accent; }
+    }
+}
+.bm-identity {
+    display: flex;
+    align-items: center;
+    gap: .8rem;
+    margin: .7rem 0 .3rem;
+    flex-wrap: wrap;
+    input[type="text"] { flex: 1 1 12rem; width: auto; padding: .4rem .8rem; }
+}
+.bm-identity:not(:has(input[type="checkbox"]:checked)) input[type="text"] { display: none; }
+.bm-trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.bm-hint { font-size: .85rem; color: $bm-ink-soft; margin: .3rem 0 .8rem; }
+.bm-posts {
+    list-style: none;
+    padding: 0;
+    margin: 1.6rem 0 0;
+    li { padding: 1rem 0; border-top: 1px solid #d9d6cf; }
+}
+.bm-post-text { margin: 0 0 .3rem; white-space: normal; }
+.bm-post-meta { margin: 0; font-size: .8rem; color: $bm-ink-soft; }
+.bm-review { display: inline-block; margin-top: 1rem; font-size: .85rem; }
 
 // ---- the wall ----
 .bm-wall { max-width: 780px; margin: 0 auto; padding: 1rem 0 4rem; }
@@ -233,6 +355,7 @@ body.bm-visitor {
     .bm-grid { grid-template-columns: 1fr; gap: 2.5rem; }
     .bm-frame { height: 210px; }
     .bm-wall { padding-left: .5rem; padding-right: .5rem; }
+    .course-content .bm-pair { grid-template-columns: 1fr; }
 }
 
 @media (prefers-reduced-motion: reduce) {
