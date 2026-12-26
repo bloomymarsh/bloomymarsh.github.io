@@ -106,6 +106,16 @@ class course_renderer extends \core_course_renderer {
                 'playsinline' => 'playsinline', 'preload' => 'none', 'aria-hidden' => 'true', 'class' => 'bm-pic', 'data-bm' => 'loop',
                 'style' => "-webkit-mask-image:url('$opening');mask-image:url('$opening')"]);
         }
+        // Or a YouTube video: its player, muted and looping, over the course image. "t=" picks where it starts.
+        if (preg_match('~^https://(?:www\.youtube\.com/watch\?(?:[^#]*&)?v=|youtu\.be/)([\w-]{11})(?:[?&#].*?\bt=(\d+))?~', $loop, $m)) {
+            $src = 'https://www.youtube-nocookie.com/embed/' . $m[1] . '?' . http_build_query(['autoplay' => 1, 'mute' => 1,
+                'loop' => 1, 'playlist' => $m[1], 'controls' => 0, 'disablekb' => 1, 'playsinline' => 1, 'rel' => 0,
+                'iv_load_policy' => 3, 'start' => (int) ($m[2] ?? 0)]);
+            $pic = html_writer::span($pic . html_writer::tag('iframe', '', ['src' => $src, 'title' => $title, 'loading' => 'lazy',
+                'tabindex' => '-1', 'aria-hidden' => 'true', 'allow' => 'autoplay; encrypted-media',
+                'referrerpolicy' => 'strict-origin-when-cross-origin']), 'bm-pic bm-yt',
+                ['style' => "-webkit-mask-image:url('$opening');mask-image:url('$opening')"]);
+        }
         $frame = html_writer::span($pic . html_writer::empty_tag('img', ['src' => $this->image_url("frames/frame{$n}", 'theme'),
             'alt' => '', 'class' => 'bm-ink', 'width' => $w, 'height' => $h]), 'bm-frame', ['style' => "--w:$w;--h:$h"]);
 

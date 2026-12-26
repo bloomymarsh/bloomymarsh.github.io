@@ -63,6 +63,9 @@ course index is hidden for visitors.
 - **Animated cover:** Course settings → Portfolio → *Cover loop (video URL)*. Use a short MP4 on
   GitHub Pages (`https://bloomymarsh.github.io/assets/...`). The course image is the still, shown
   when the video can't play or the visitor asked for less motion.
+  A YouTube link works too (add `&t=90` to start at 1:30): the muted player loops in the frame.
+  It loads YouTube's player on every wall visit, so keep it to one or two courses. *Frame* (same
+  page) pins the traced frame by number.
 - **Media:** host pictures and videos on GitHub Pages (`assets/projects/<slug>/`), not in Moodle.
   The server has 1 GB of free outbound data a month.
 - **Discussion:** posts are anonymous unless the visitor ticks *Show a name*. Names are not
