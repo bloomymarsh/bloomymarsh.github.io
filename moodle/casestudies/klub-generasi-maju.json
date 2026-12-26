@@ -1,7 +1,8 @@
 {
   "shortname": "klub-generasi-maju",
   "fullname": "Klub Generasi Maju",
-  "image": "assets/projects/klub-generasi-maju/cover.jpg",
+  "image": "assets/projects/klub-generasi-maju/wall.jpg",
+  "frame": 12,
   "intro": "<p class=\"bm-lede\">A series of 20 activity eBooks for young children in Indonesia.</p>",
   "sections": [
     {

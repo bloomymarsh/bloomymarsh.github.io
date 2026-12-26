@@ -1,0 +1,19 @@
+{
+  "shortname": "interstice",
+  "fullname": "Interstice",
+  "frame": 4,
+  "hide": [
+    "interstice-paper"
+  ],
+  "intro": "<p class=\"bm-lede\">A no-text card game for psychosocial support sessions with refugees in transit.</p>",
+  "sections": [
+    {
+      "name": "WHY",
+      "html": "<h4>Problem</h4><p>Refugees in transit countries face emotional isolation and distress. Psychosocial support is too often bounded by language.</p><h4>Solution rationale</h4><p>Interstice is a card game with no text, made for trauma-processing sessions in displacement camps. Refugees show their feelings with premade cards and stickers. Caseworkers read the prompts with care and do not diagnose or overanalyze.</p>"
+    },
+    {
+      "name": "WHERE",
+      "html": "<h4>How to play</h4><p><a href=\"https://docs.google.com/presentation/d/e/2PACX-1vQ9wJ0IGqB_Cl7a5yK83_PGjA_wzZBAs5TqhdTb3FyKQ-3lIQw2MlSMu6BtDxX43A/pubembed?start=false&loop=false&delayms=3000\">How to play Interstice</a></p>"
+    }
+  ]
+}

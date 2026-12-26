@@ -8,7 +8,7 @@
 //
 // Optional keys: "category" (creates the course there when it does not exist yet), "summary" (the
 // catalogue card's text, a list of paragraphs), "image" (repository path of the course picture),
-// "tags", and "hide" (shortnames of courses merged into this one: hidden, not deleted).
+// "tags", "frame" (the wall frame's number, so it stays put when courses are added or removed), and "hide" (shortnames of courses merged into this one: hidden, not deleted).
 //
 // Media is not stored in Moodle: {{media}} in the JSON is replaced with --media, the site that hosts
 // the files (GitHub Pages), so videos do not count against the server's outbound data.
@@ -36,6 +36,10 @@ $media = rtrim($opts['media'] ?? 'https://bloomymarsh.github.io', '/');
 $json = file_get_contents(rtrim($opts['portfolio'], '/') . "/moodle/casestudies/{$opts['slug']}.json");
 $case = json_decode(str_replace('{{media}}', $media, $json), true, 512, JSON_THROW_ON_ERROR);
 
+$imagepath = empty($case['image']) ? null : rtrim($opts['portfolio'], '/') . '/' . $case['image'];
+if ($imagepath && !is_readable($imagepath)) {
+    throw new moodle_exception('Course picture not found: ' . $imagepath . ' (is it in deploy/gcp/files.txt?)');
+}
 $course = $DB->get_record('course', ['shortname' => $case['shortname']]);
 if (!$course) {
     if (empty($case['category'])) {
@@ -65,7 +69,7 @@ if (!empty($case['image'])) {
     $files->delete_area_files($context->id, 'course', 'overviewfiles', 0);
     $files->create_file_from_pathname(['contextid' => $context->id, 'component' => 'course', 'filearea' => 'overviewfiles',
         'itemid' => 0, 'filepath' => '/', 'filename' => basename($case['image'])],
-        rtrim($opts['portfolio'], '/') . '/' . $case['image']);
+        $imagepath);
 }
 foreach ($case['hide'] ?? [] as $shortname) {
     if ($id = $DB->get_field('course', 'id', ['shortname' => $shortname])) {
@@ -73,20 +77,27 @@ foreach ($case['hide'] ?? [] as $shortname) {
     }
 }
 
-// The "Cover loop" course field, created once in a "Portfolio" category; hidden from course listings.
+// The "Cover loop" and "Frame" course fields, created once in a "Portfolio" category; hidden from course listings.
 $handler = \core_course\customfield\course_handler::create();
-if (!$DB->record_exists('customfield_field', ['shortname' => 'coverloop'])) {
+$fields = [
+    'coverloop' => ['Cover loop (video URL)', 'An MP4 or WebM loop for this course\'s frame in the catalogue. Use a file hosted outside Moodle (GitHub Pages). The course image is the still fallback.'],
+    'coverframe' => ['Frame', 'The number of the traced frame this course hangs in on the catalogue wall (01 to 15). Empty: the wall picks one by position.'],
+];
+foreach ($fields as $shortname => [$name, $description]) {
+    if ($DB->record_exists('customfield_field', ['shortname' => $shortname])) {
+        continue;
+    }
     $categoryid = $DB->get_field('customfield_category', 'id', ['component' => 'core_course', 'area' => 'course',
         'name' => 'Portfolio']) ?: $handler->create_category('Portfolio');
     $field = \core_customfield\field_controller::create(0, (object) ['type' => 'text'],
         \core_customfield\category_controller::create($categoryid));
-    $handler->save_field_configuration($field, (object) ['name' => 'Cover loop (video URL)', 'shortname' => 'coverloop',
-        'description' => 'An MP4 or WebM loop for this course\'s frame in the catalogue. Use a file hosted outside Moodle (GitHub Pages). The course image is the still fallback.',
-        'descriptionformat' => FORMAT_HTML,
+    $handler->save_field_configuration($field, (object) ['name' => $name, 'shortname' => $shortname,
+        'description' => $description, 'descriptionformat' => FORMAT_HTML,
         'configdata' => ['required' => 0, 'uniquevalues' => 0, 'locked' => 0, 'visibility' => 0, 'defaultvalue' => '',
             'displaysize' => 60, 'maxlength' => 1333, 'ispassword' => 0, 'link' => '', 'linktarget' => '']]);
 }
-$handler->instance_form_save((object) ['id' => $course->id, 'customfield_coverloop' => $case['cover'] ?? '']);
+$handler->instance_form_save((object) ['id' => $course->id, 'customfield_coverloop' => $case['cover'] ?? '',
+    'customfield_coverframe' => isset($case['frame']) ? sprintf('%02d', $case['frame']) : '']);
 
 $update = (object) ['id' => $course->id, 'fullname' => $case['fullname'], 'format' => 'topics',
     'numsections' => count($case['sections'])];

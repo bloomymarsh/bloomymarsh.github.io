@@ -175,7 +175,9 @@ JS;
         [/^https:\/\/youtu\.be\/([\w-]{11})/, function(m) { return 'https://www.youtube-nocookie.com/embed/' + m[1]; }],
         [/^https:\/\/www\.figma\.com\/(deck|file|design|proto|board)\//, function(m, u) { return 'https://www.figma.com/embed?embed_host=share&url=' + encodeURIComponent(u); }],
         [/^https:\/\/www\.canva\.com\/design\/[\w-]+\/[\w-]+\/view/, function(m, u) { return u.split('?')[0] + '?embed'; }],
+        [/^https:\/\/docs\.google\.com\/presentation\/d\/e\/[\w-]+\/pub(embed)?\b/, function(m, u) { return u.replace('/pub?', '/pubembed?'); }],
         [/^https:\/\/docs\.google\.com\/presentation\/d\/([\w-]+)/, function(m) { return 'https://docs.google.com/presentation/d/' + m[1] + '/embed'; }],
+        [/^https:\/\/bloomymarsh\.github\.io\/sign-your-name\//, function(m, u) { return u; }, 'camera'],
         [/^https:\/\/bloomymarsh\.github\.io\//, function(m, u) { return u; }],
         [/^https:\/\/[\w-]+\.replit\.app\//, function(m, u) { return u; }, 'camera; microphone']
     ];

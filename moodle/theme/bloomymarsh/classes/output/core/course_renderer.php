@@ -75,7 +75,12 @@ class course_renderer extends \core_course_renderer {
      */
     protected function wall_card(core_course_list_element $course, int $i): string {
         global $CFG;
-        $n = sprintf('%02d', self::FRAMES[$i % count(self::FRAMES)]);
+        $fields = \core_course\customfield\course_handler::create()->export_instance_data_object($course->id, true);
+        // The "Frame" course field pins a frame; otherwise the wall picks one by position.
+        $n = sprintf('%02d', (int) ($fields->coverframe ?? 0));
+        if ($n === '00' || !is_readable(__DIR__ . "/../../../pix/frames/frame{$n}.svg")) {
+            $n = sprintf('%02d', self::FRAMES[$i % count(self::FRAMES)]);
+        }
         [$w, $h] = self::frame_size($n);
         $context = \context_course::instance($course->id);
         $title = format_string($course->get_formatted_name(), true, ['context' => $context]);
@@ -93,7 +98,7 @@ class course_renderer extends \core_course_renderer {
         $pic = $image ? html_writer::empty_tag('img', ['src' => $image, 'alt' => '', 'class' => 'bm-pic', 'loading' => 'lazy',
             'style' => "-webkit-mask-image:url('$opening');mask-image:url('$opening')"]) : '';
         // The "Cover loop" course field (Course settings > Portfolio): a video played in the frame, the image as its still.
-        $loop = (string) (\core_course\customfield\course_handler::create()->export_instance_data_object($course->id, true)->coverloop ?? '');
+        $loop = (string) ($fields->coverloop ?? '');
         // https only on an https site (no mixed content); a plain-http site is a local test copy.
         $scheme = str_starts_with($CFG->wwwroot, 'https:') ? 'https' : 'https?';
         if (preg_match('~^' . $scheme . '://[^\s"\'<>]+\.(mp4|webm)(\?[^\s"\'<>]*)?$~i', $loop)) {

@@ -1,6 +1,7 @@
 {
   "shortname": "pony-park",
   "fullname": "Pony Park: Parsons PlayfulNYC Creative Tech Hack 2026",
+  "frame": 11,
   "cover": "{{media}}/assets/media/pony-park.mp4",
   "intro": "<p class=\"bm-lede\">A horse-riding VR game with custom hardware, made in one weekend at Parsons, spring 2026.</p>",
   "sections": [

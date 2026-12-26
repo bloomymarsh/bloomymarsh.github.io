@@ -1,10 +1,11 @@
 {
   "shortname": "generation-girl-curriculum",
   "fullname": "Generation Girl",
-  "image": "assets/projects/generation-girl/cover.jpg",
+  "image": "assets/projects/generation-girl/cohort.jpg",
   "hide": [
     "geng-tot-stem"
   ],
+  "frame": 1,
   "summary": [
     "Two projects at Generation Girl: the bilingual STEM Curriculum Library on a flipped classroom model, and GenG ToT, the training that helped 100 mentors teach with it."
   ],
