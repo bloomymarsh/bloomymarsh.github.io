@@ -100,17 +100,16 @@ body.bm-visitor.path-course-view, body.bm-visitor.path-course {
 
 // ---- case study: one scrolling page, WHY / HOW / WHERE / WHAT ----
 body:not(.editing) .course-content {
-    #section-0 .course-section-header { display: none !important; }  // no "General" heading over the intro (beats .d-flex)
+    // Section names (WHY, HOW, WHERE, WHAT) are labels for editing only; visitors read one continuous page.
+    .course-section-header { display: none !important; }  // beats .d-flex
     .section-content-inner:not(:has(li)) { display: none; }  // the empty activity list Boost draws per section
+}
+// the course index would list those editing labels: visitors get only "Back to Portfolio"
+body.bm-visitor:not(.editing) .courseindex { display: none; }
+body:not(.editing) .course-content {
     .course-section .content > div:has(.summarytext) { padding-left: 1rem !important; }
 }
 #region-main .course-content {
-    .course-section .sectionname {
-        font-family: "Amperzand", $bm-serif;
-        font-size: 2.3rem;
-        letter-spacing: .04em;
-        margin-bottom: .8rem;
-    }
     .summarytext {
         max-width: 42rem;
         font-size: 1.08rem;
@@ -169,8 +168,7 @@ body:not(.editing) .course-content {
     margin-left: calc(15px + 1rem);  // in line with the section titles above
     padding: 2rem 0 3rem;
     border-top: 1.5px solid $bm-ink;
-    .sectionname { font-family: "Amperzand", $bm-serif; font-size: 2.3rem; letter-spacing: .04em; }
-    h4 { font-family: $bm-serif; font-size: 1.15rem; font-weight: 700; margin: 1.6rem 0 .6rem; }
+    h3 { font-family: "Amperzand", $bm-serif; font-size: 2rem; letter-spacing: .02em; margin-bottom: 1rem; }
 }
 .bm-like-form { display: flex; align-items: center; gap: 1rem; }
 .bm-like, .bm-post {

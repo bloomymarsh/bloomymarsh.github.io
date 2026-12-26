@@ -50,7 +50,7 @@ class widget {
         $form = html_writer::tag('form', $hidden($base + ['action' => 'post', 'token' => api::form_token($course->id)]) .
             html_writer::label($str('message'), 'bm-message', true, ['class' => 'visually-hidden']) .
             html_writer::tag('textarea', s($draft['message'] ?? ''), ['id' => 'bm-message', 'name' => 'message',
-                'rows' => 4, 'maxlength' => 1000, 'minlength' => 2, 'required' => 'required', 'placeholder' => $prompt]) .
+                'rows' => 4, 'maxlength' => 1000, 'minlength' => 2, 'required' => 'required', 'placeholder' => $str('message')]) .
             // Hidden from people; bots that fill every field are dropped.
             html_writer::div(html_writer::label('Website', 'bm-website') .
                 html_writer::empty_tag('input', ['type' => 'text', 'id' => 'bm-website', 'name' => 'website',
@@ -97,8 +97,7 @@ class widget {
         })(' . json_encode($str('postas_anon')) . ', ' . json_encode($str('postas_name', '{name}')) . ');');
 
         return html_writer::tag('section',
-            html_writer::tag('h3', $str('doyouthink'), ['class' => 'sectionname']) . $like .
-            html_writer::tag('h4', s($prompt)) . $form . $list . $review,
-            ['class' => 'bm-react', 'id' => 'bm-react', 'aria-label' => $str('doyouthink')]);
+            html_writer::tag('h3', s($prompt), ['id' => 'bm-react-title']) . $like . $form . $list . $review,
+            ['class' => 'bm-react', 'id' => 'bm-react', 'aria-labelledby' => 'bm-react-title']);
     }
 }

@@ -39,8 +39,10 @@ The six Gallery exhibits on the portfolio link to their courses by id (`js/moodl
 
 ## Case study pages
 
-Each project course is one scrolling page: an intro, then the sections WHY, HOW, WHERE and WHAT,
-then "Do you think...?" (likes and the discussion). There are no Next buttons.
+Each project course is one scrolling page: an intro, then four sections (named WHY, HOW, WHERE and
+WHAT), then "What would you have done differently?" with the like button and the discussion. There are
+no Next buttons. The section names are labels for you while editing: visitors never see them, and the
+course index is hidden for visitors.
 
 - **Edit the text:** turn editing on, then edit each section's name and summary. The summary is the
   content. In the HTML view, `<dl class="bm-facts">` makes the Role / Software / Team box and
@@ -54,9 +56,9 @@ then "Do you think...?" (likes and the discussion). There are no Next buttons.
 - **Media:** host pictures and videos on GitHub Pages (`assets/projects/<slug>/`), not in Moodle.
   The server has 1 GB of free outbound data a month.
 - **Discussion:** posts are anonymous unless the visitor ticks *Show a name*. Names are not
-  checked. By default a post waits for review in Site administration → Reports → *Project
-  discussion: review posts*. To publish straight away, change Site administration → Plugins →
-  Local plugins → *Project reactions* → *New posts*. Spam limits: a hidden trap field, at least
+  checked. Posts appear straight away. Hide or delete one in Site administration → Reports →
+  *Project discussion: review posts*. To make new posts wait for review instead, change Site
+  administration → Plugins → Local plugins → *Project reactions* → *New posts*. Spam limits: a hidden trap field, at least
   3 seconds on the page, 2–1000 characters, at most 2 links, 3 posts per browser per 10 minutes,
   20 per project per hour.
 - **Rebuild a course from the repository** (replaces its sections and deletes its activities):

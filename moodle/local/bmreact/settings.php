@@ -21,7 +21,7 @@ $ADMIN->add('reports', new admin_externalpage('local_bmreact', get_string('moder
 if ($hassiteconfig) {
     $settings = new admin_settingpage('local_bmreact_settings', get_string('pluginname', 'local_bmreact'));
     $settings->add(new admin_setting_configselect('local_bmreact/moderation', get_string('moderation', 'local_bmreact'),
-        get_string('moderation_desc', 'local_bmreact'), 'review',
+        get_string('moderation_desc', 'local_bmreact'), 'publish',
         ['review' => get_string('moderation_review', 'local_bmreact'),
          'publish' => get_string('moderation_publish', 'local_bmreact')]));
     $settings->add(new admin_setting_configtext('local_bmreact/prompt', get_string('prompt', 'local_bmreact'),
