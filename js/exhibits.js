@@ -46,6 +46,17 @@ export function initExhibits(section) {
     return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
   };
 
+  // one dot per project, so visitors can tell how many the frame holds; a dot jumps to its project
+  const dots = exhibits.map((ex, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'gallery-dot';
+    b.setAttribute('aria-label', `${ex.querySelector('h3').textContent} (${i + 1} of ${count})`);
+    b.addEventListener('click', () => goTo(target + mod(i - target + count / 2) - count / 2));
+    return b;
+  });
+  section.querySelector('[data-exhibit-dots]')?.append(...dots);
+
   let pos = 0, target = 0, from = 0, t0 = 0, anim = 0, lockUntil = 0, wheelAcc = 0, wheelT = 0;
   const DUR = 720;
 
@@ -82,6 +93,7 @@ export function initExhibits(section) {
     active = k;
     exhibits.forEach((ex, i) => ex.classList.toggle('is-active', i === k));
     if (counter) counter.textContent = String(k + 1);
+    dots.forEach((d, i) => d.setAttribute('aria-current', String(i === k)));
     playVideos();
   }
 

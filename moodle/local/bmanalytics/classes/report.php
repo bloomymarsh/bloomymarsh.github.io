@@ -226,9 +226,11 @@ class report {
         $sectionids = $courseids = [];
         foreach ($this->events() as $e) {
             $r = $rows[$e->visitorid] ??= (object)['visitorid' => $e->visitorid, 'projects' => [], 'engaged' => 0,
-                'lastcourse' => 0, 'lastsection' => 0, 'visits' => []];
+                'lastcourse' => 0, 'lastsection' => 0, 'visits' => [], 'landed' => null];
             $r->visits[$e->sessionid] = true;
-            if ($e->type === 'course_view') {
+            if ($e->type === 'portfolio_entry' && $r->landed === null) {
+                $r->landed = (int)$e->courseid; // the first page they gave their name on in this range; 0 = front page
+            } else if ($e->type === 'course_view') {
                 $r->projects[$e->courseid] = true;
                 $r->lastcourse = $e->courseid;
                 $r->lastsection = 0;
@@ -246,8 +248,11 @@ class report {
             $r->firstseen = $v->firstseen;
             $r->lastseen = $v->lastseen;
             $r->visits = count($r->visits);
+            $r->projectlist = $r->projects; // course id => true, in the order first visited
             $r->projects = count($r->projects);
             $courseids[] = $r->lastcourse;
+            $courseids[] = (int)$r->landed;
+            $courseids = array_merge($courseids, array_keys($r->projectlist));
             $sectionids[] = $r->lastsection;
         }
         $courses = self::courses($courseids);
@@ -255,6 +260,9 @@ class report {
         foreach ($rows as $r) {
             $r->lastproject = $courses[$r->lastcourse] ?? '';
             $r->lastposition = $sections[$r->lastsection] ?? '';
+            $r->landedon = $r->landed === null ? '' : ($r->landed ? ($courses[$r->landed] ?? '') :
+                get_string('frontpage', 'local_bmanalytics'));
+            $r->projectlist = array_values(array_filter(array_map(fn($id) => $courses[$id] ?? '', array_keys($r->projectlist))));
         }
         return $rows;
     }
@@ -358,7 +366,8 @@ class report {
             if (!isset($visits[$e->sessionid])) {
                 continue;
             }
-            $row = (object)['time' => $e->timecreated, 'type' => $e->type, 'project' => $courses[$e->courseid] ?? '',
+            $row = (object)['time' => $e->timecreated, 'type' => $e->type, 'project' => $courses[$e->courseid] ??
+                ($e->type === 'portfolio_entry' ? get_string('frontpage', 'local_bmanalytics') : ''),
                 'place' => '', 'detail' => '', 'active' => 0, 'scroll' => 0];
             switch ($e->type) {
                 case 'scroll_depth':

@@ -65,6 +65,61 @@ class core_renderer extends \theme_boost\output\core_renderer {
     }
 
     /**
+     * What the entrance says is done with the name: depends on whether visitor analytics is installed.
+     *
+     * @return string
+     */
+    protected function door_note(): string {
+        if (class_exists('\\local_bmanalytics\\tracker')) {
+            return get_string('doornote', 'local_bmanalytics', \local_bmanalytics\tracker::retention_days());
+        }
+        return get_string('namenote', 'theme_bloomymarsh');
+    }
+
+    /**
+     * The name entrance, for visitors who have not given a name yet.
+     *
+     * @return string
+     */
+    public function name_door(): string {
+        $type = $this->page->pagetype;
+        $content = $type === 'site-index' || str_starts_with($type, 'course-view-') || preg_match('/^mod-[a-z0-9_]+-view$/', $type);
+        if (!$content || !theme_bloomymarsh_is_visitor() || theme_bloomymarsh_visitor_name() !== null) {
+            return '';
+        }
+        $form = \html_writer::tag('form',
+            \html_writer::tag('label', get_string('yourname', 'theme_bloomymarsh'), ['for' => 'bm-name', 'class' => 'bm-door-label',
+                'id' => 'bm-door-title']) .
+            \html_writer::empty_tag('input', ['type' => 'text', 'name' => 'name', 'id' => 'bm-name', 'maxlength' => 40,
+                'required' => 'required', 'autocomplete' => 'given-name', 'class' => 'bm-input', 'autofocus' => 'autofocus',
+                'aria-describedby' => 'bm-door-note']) .
+            \html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]) .
+            // Back to this page after the name, and which project they landed on (for the analytics).
+            \html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'return', 'value' => $this->page->url->out(false)]) .
+            \html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'course', 'value' => $this->page->course->id]) .
+            \html_writer::tag('button', get_string('enter', 'theme_bloomymarsh'), ['type' => 'submit', 'class' => 'bm-pill']) .
+            \html_writer::tag('p', $this->door_note(), ['id' => 'bm-door-note', 'class' => 'bm-door-note']),
+            ['method' => 'post', 'action' => (new \core\url('/theme/bloomymarsh/enter.php'))->out(false), 'class' => 'bm-door-form']);
+        return \html_writer::tag('dialog', $form, ['class' => 'bm-door', 'id' => 'bm-door', 'open' => 'open',
+            'aria-labelledby' => 'bm-door-title']);
+    }
+
+    /**
+     * Adds the name entrance (a modal dialog) at the top of the page. (Boost prints the end-of-body
+     * HTML inside its footer popover, which visitors' pages hide.)
+     *
+     * @return string
+     */
+    public function standard_top_of_body_html() {
+        $door = $this->name_door();
+        if ($door) {
+            $this->page->requires->js_init_code('(function(d) { if (d && d.showModal) { d.close(); d.showModal(); } })' .
+                '(document.getElementById("bm-door"));');
+        }
+        return parent::standard_top_of_body_html() . $door;
+    }
+
+    /**
      * The portfolio landing page.
      *
      * @return string

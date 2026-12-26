@@ -22,7 +22,8 @@ $PAGE->set_url(new \core\url('/theme/bloomymarsh/enter.php'));
 $PAGE->set_context(\core\context\system::instance());
 require_sesskey();
 
-$home = new \core\url('/');
+// Back to the page the visitor was on (a course, from a portfolio "Read more"), never off this site.
+$home = new \core\url(optional_param('return', '', PARAM_LOCALURL) ?: '/');
 $name = core_text::substr(trim(optional_param('name', '', PARAM_TEXT)), 0, 40);
 if ($name === '') {
     redirect($home, get_string('nameempty', 'theme_bloomymarsh'), null, \core\output\notification::NOTIFY_WARNING);
@@ -42,6 +43,7 @@ if (isguestuser()) {
 }
 // Portfolio Visitor Analytics, when installed, starts or continues this browser's visitor record.
 if (isguestuser() && class_exists('\\local_bmanalytics\\tracker')) {
-    \local_bmanalytics\tracker::entered($name);
+    $course = optional_param('course', SITEID, PARAM_INT);
+    \local_bmanalytics\tracker::entered($name, $DB->record_exists('course', ['id' => $course]) ? $course : SITEID);
 }
 redirect($home);

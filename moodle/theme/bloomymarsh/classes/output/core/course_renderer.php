@@ -20,7 +20,10 @@ use html_writer;
  */
 class course_renderer extends \core_course_renderer {
     /** Number of traced frames in pix/frames. */
-    const FRAMES = 15;
+    /** The rectangular traced frames the wall cycles through (02, 06 and 10 are round and not used). */
+    const FRAMES = [1, 3, 4, 5, 7, 8, 9, 11, 12, 13, 14, 15];
+    /** The filter's types, in menu order; a course belongs to one when a tag contains the word. */
+    const TYPES = ['game', 'curriculum', 'podcast', 'paper'];
 
     /**
      * Site home: the wall, then the name entrance for visitors who have not given one.
@@ -33,23 +36,22 @@ class course_renderer extends \core_course_renderer {
 
         $courses = \core_course_category::top()->get_courses(['recursive' => true, 'sort' => ['sortorder' => 1]]);
         $cards = '';
-        $tags = [];
         $i = 0;
         foreach ($courses as $course) {
             if (!$course->visible && !has_capability('moodle/course:viewhiddencourses', \context_course::instance($course->id))) {
                 continue;
             }
-            [$card, $coursetags] = $this->wall_card($course, $i++);
-            $cards .= $card;
-            $tags += array_fill_keys($coursetags, true);
+            $cards .= $this->wall_card($course, $i++);
         }
-        ksort($tags, SORT_NATURAL | SORT_FLAG_CASE);
 
-        $sort = html_writer::select(['' => get_string('sortnewest', 'theme_bloomymarsh'),
-            'title' => get_string('sorttitle', 'theme_bloomymarsh')], 'bm-sort', '', false,
-            ['id' => 'bm-sort', 'data-bm' => 'sort', 'class' => 'bm-select']);
-        $filter = html_writer::select(['' => get_string('filterall', 'theme_bloomymarsh')] +
-            array_combine(array_keys($tags), array_keys($tags)), 'bm-filter', '', false,
+        $str = fn($k) => get_string($k, 'theme_bloomymarsh');
+        $sort = html_writer::select(['' => $str('sortaz'), 'za' => $str('sortza'), 'new' => $str('sortnew'),
+            'old' => $str('sortold')], 'bm-sort', '', false, ['id' => 'bm-sort', 'data-bm' => 'sort', 'class' => 'bm-select']);
+        $types = ['' => $str('filterall')];
+        foreach (self::TYPES as $type) {
+            $types[$type] = $str('type' . $type);
+        }
+        $filter = html_writer::select($types, 'bm-filter', '', false,
             ['id' => 'bm-filter', 'data-bm' => 'filter', 'class' => 'bm-select']);
         $tools = html_writer::div(
             html_writer::label(get_string('sortby', 'theme_bloomymarsh'), 'bm-sort', false, ['class' => 'visually-hidden']) .
@@ -61,7 +63,7 @@ class course_renderer extends \core_course_renderer {
         return html_writer::tag('section',
             html_writer::tag('h2', get_string('myportfolio', 'theme_bloomymarsh'), ['class' => 'bm-heading']) .
             $tools . html_writer::tag('ul', $cards, ['class' => 'bm-grid', 'data-bm' => 'grid']),
-            ['class' => 'bm-wall']) . $this->name_door();
+            ['class' => 'bm-wall']);
     }
 
     /**
@@ -69,11 +71,11 @@ class course_renderer extends \core_course_renderer {
      *
      * @param core_course_list_element $course
      * @param int $i position on the wall, picks the frame
-     * @return array [html, tag names]
+     * @return string
      */
-    protected function wall_card(core_course_list_element $course, int $i): array {
+    protected function wall_card(core_course_list_element $course, int $i): string {
         global $CFG;
-        $n = sprintf('%02d', $i % self::FRAMES + 1);
+        $n = sprintf('%02d', self::FRAMES[$i % count(self::FRAMES)]);
         [$w, $h] = self::frame_size($n);
         $context = \context_course::instance($course->id);
         $title = format_string($course->get_formatted_name(), true, ['context' => $context]);
@@ -98,14 +100,18 @@ class course_renderer extends \core_course_renderer {
             'course', 'summary', null), $course->summaryformat);
         $summary = shorten_text(trim(preg_replace('/\s+/', ' ', $summary)), 140);
 
-        $html = html_writer::tag('li',
+        // The filter's types come from the course's tags: a tag containing the word ("Card game",
+        // "Research paper") puts the course under that type. Tags are edited in Moodle.
+        $types = array_values(array_filter(self::TYPES, fn($type) => (bool) array_filter($tags,
+            fn($t) => preg_match('/\\b' . $type . 's?\\b/iu', $t))));
+        return html_writer::tag('li',
             html_writer::link(new \core\url('/course/view.php', ['id' => $course->id]),
                 $frame . html_writer::span($title, 'bm-title'), ['class' => 'bm-card-link']) .
             ($tags ? html_writer::tag('p', s(implode(', ', $tags)), ['class' => 'bm-meta']) : '') .
             html_writer::tag('p', s($summary), ['class' => 'bm-desc']),
-            ['class' => 'bm-card', 'data-title' => \core_text::strtolower($title), 'data-order' => $i,
-                'data-tags' => json_encode($tags)]);
-        return [$html, $tags];
+            ['class' => 'bm-card', 'data-title' => \core_text::strtolower($title),
+                // "most recent": the course start date (Course settings), else when it was made
+                'data-date' => $course->startdate ?: $course->timecreated, 'data-types' => json_encode($types)]);
     }
 
     /**
@@ -120,42 +126,7 @@ class course_renderer extends \core_course_renderer {
         return [(int)$m[1], (int)$m[2]];
     }
 
-    /**
-     * What the entrance says is done with the name: depends on whether visitor analytics is installed.
-     *
-     * @return string
-     */
-    protected function door_note(): string {
-        if (class_exists('\\local_bmanalytics\\tracker')) {
-            return get_string('doornote', 'local_bmanalytics', \local_bmanalytics\tracker::retention_days());
-        }
-        return get_string('namenote', 'theme_bloomymarsh');
-    }
-
-    /**
-     * The name entrance, for visitors who have not given a name yet.
-     *
-     * @return string
-     */
-    protected function name_door(): string {
-        if (!theme_bloomymarsh_is_visitor() || theme_bloomymarsh_visitor_name() !== null) {
-            return '';
-        }
-        $form = html_writer::tag('form',
-            html_writer::tag('label', get_string('yourname', 'theme_bloomymarsh'), ['for' => 'bm-name', 'class' => 'bm-door-label',
-                'id' => 'bm-door-title']) .
-            html_writer::empty_tag('input', ['type' => 'text', 'name' => 'name', 'id' => 'bm-name', 'maxlength' => 40,
-                'required' => 'required', 'autocomplete' => 'given-name', 'class' => 'bm-input', 'autofocus' => 'autofocus',
-                'aria-describedby' => 'bm-door-note']) .
-            html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]) .
-            html_writer::tag('button', get_string('enter', 'theme_bloomymarsh'), ['type' => 'submit', 'class' => 'bm-pill']) .
-            html_writer::tag('p', $this->door_note(), ['id' => 'bm-door-note', 'class' => 'bm-door-note']),
-            ['method' => 'post', 'action' => (new \core\url('/theme/bloomymarsh/enter.php'))->out(false), 'class' => 'bm-door-form']);
-        return html_writer::tag('dialog', $form, ['class' => 'bm-door', 'id' => 'bm-door', 'open' => 'open',
-            'aria-labelledby' => 'bm-door-title']);
-    }
-
-    /** Sort, filter, and the door as a modal; the page works without it. */
+    /** Sort and filter; the page works without it. */
     const WALL_JS = <<<'JS'
 (function() {
     var grid = document.querySelector('[data-bm=grid]');
@@ -164,21 +135,21 @@ class course_renderer extends \core_course_renderer {
     if (grid && sort && filter) {
         var cards = Array.prototype.slice.call(grid.children);
         var apply = function() {
-            var by = sort.value, tag = filter.value;
+            var by = sort.value, type = filter.value;
             cards.slice().sort(function(a, b) {
-                return by === 'title' ? a.dataset.title.localeCompare(b.dataset.title) : a.dataset.order - b.dataset.order;
+                var t = a.dataset.title.localeCompare(b.dataset.title);
+                if (by === 'za') { return -t; }
+                if (by === 'new') { return (b.dataset.date - a.dataset.date) || t; }
+                if (by === 'old') { return (a.dataset.date - b.dataset.date) || t; }
+                return t;
             }).forEach(function(c) {
-                c.hidden = !!tag && JSON.parse(c.dataset.tags).indexOf(tag) < 0;
+                c.hidden = !!type && JSON.parse(c.dataset.types).indexOf(type) < 0;
                 grid.appendChild(c);
             });
         };
         sort.addEventListener('change', apply);
         filter.addEventListener('change', apply);
-    }
-    var door = document.getElementById('bm-door');
-    if (door && door.showModal) {
-        door.close();
-        door.showModal();
+        apply();
     }
 })();
 JS;

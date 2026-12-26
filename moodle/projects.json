@@ -22,7 +22,8 @@
     "tags": [
       "Card game",
       "MHPSS"
-    ]
+    ],
+    "category": "Gallery of Play"
   },
   {
     "slug": "sign-your-name",
@@ -44,7 +45,8 @@
       "Game",
       "ASL",
       "Hand tracking"
-    ]
+    ],
+    "category": "Gallery of Play"
   },
   {
     "slug": "pony-park",
@@ -73,7 +75,8 @@
     "tags": [
       "VR game",
       "Hardware"
-    ]
+    ],
+    "category": "Gallery of Play"
   },
   {
     "slug": "memory-tree",
@@ -97,7 +100,8 @@
     ],
     "tags": [
       "XR"
-    ]
+    ],
+    "category": "Gallery of Play"
   },
   {
     "slug": "carbon-catchers",
@@ -118,7 +122,8 @@
     "tags": [
       "AR game",
       "Museum"
-    ]
+    ],
+    "category": "Gallery of Play"
   },
   {
     "slug": "cennamo-interview",
@@ -138,6 +143,120 @@
     "tags": [
       "Interview",
       "Video"
-    ]
+    ],
+    "category": "Gallery of Play"
+  },
+  {
+    "slug": "asean-digital-safety",
+    "title": "E-learning for ASEAN Teenagers: Digital Safety",
+    "summary": [
+      "An e-learning program on digital safety for teenagers across ASEAN."
+    ],
+    "meta": "Curriculum developer · Plan International",
+    "image": null,
+    "video": null,
+    "links": [],
+    "tags": [
+      "Curriculum",
+      "E-learning"
+    ],
+    "category": "Library of Curiosity"
+  },
+  {
+    "slug": "klub-generasi-maju",
+    "title": "Klub Generasi Maju Booklets",
+    "summary": [
+      "Twenty five-page activity eBooks for children aged 0–5, written and designed for Generasi Maju's in-pack collectible in Indonesia."
+    ],
+    "meta": "Book writer & designer",
+    "image": null,
+    "video": null,
+    "links": [
+      {
+        "name": "Open the eBooks on Canva",
+        "url": "https://canva.link/ca8o0l8t124icvp"
+      }
+    ],
+    "tags": [
+      "eBook"
+    ],
+    "category": "Library of Curiosity"
+  },
+  {
+    "slug": "geng-tot-stem",
+    "title": "GenG ToT: STEM Flipped Classroom",
+    "summary": [
+      "A Training-of-Trainers curriculum on flipped-classroom STEM teaching, co-designed with four retired women technologists and delivered to 100 mentors across Indonesia. Funded by the Rotary Foundation, Rotary Club of Cupertino and Rotary Indonesia."
+    ],
+    "meta": "Curriculum developer",
+    "image": null,
+    "video": null,
+    "links": [
+      {
+        "name": "Open the curriculum developer profile",
+        "url": "https://www.instagram.com/p/DaKoNi-E2X0/?utm_source=ig_web_copy_link&igsh=MzRlODBiNWFlZA=="
+      }
+    ],
+    "tags": [
+      "Curriculum",
+      "STEM"
+    ],
+    "category": "Library of Curiosity"
+  },
+  {
+    "slug": "whats-in-a-footprint",
+    "title": "What's in a Footprint?",
+    "summary": [
+      "A critical EcoJustice curriculum, run as a hybrid exchange, that moves students from asking “what did I do?” toward “what can we build together?”"
+    ],
+    "meta": "Curriculum designer · Fall 2024",
+    "image": null,
+    "video": null,
+    "links": [
+      {
+        "name": "Open the curriculum website",
+        "url": "https://whatsinafootprintabout.my.canva.site/"
+      }
+    ],
+    "tags": [
+      "Curriculum"
+    ],
+    "category": "Library of Curiosity"
+  },
+  {
+    "slug": "vr-ai-language-learning",
+    "title": "VR + AI in Second-Language Learning",
+    "summary": [
+      "A critical literature review of conversational AI in immersive learning environments for second/foreign language speaking development."
+    ],
+    "meta": "Research paper",
+    "image": null,
+    "video": null,
+    "links": [],
+    "tags": [
+      "Research paper"
+    ],
+    "category": "Library of Curiosity"
+  },
+  {
+    "slug": "generation-girl-curriculum",
+    "title": "Generation Girl Curriculum Library",
+    "summary": [
+      "Six bilingual STEM curricula with more than 100 learning assets, built on a flipped-classroom model. Students improved their technical skills by 34% on average."
+    ],
+    "meta": "Head of Education · 2022–2024",
+    "image": null,
+    "video": null,
+    "links": [
+      {
+        "name": "Open the curriculum documentation",
+        "url": "https://app.notion.com/p/generationgirl/Marsha-Fabiola-acc4c45a6c95449680b6f99bbc23f9f9?source=copy_link"
+      }
+    ],
+    "tags": [
+      "Curriculum",
+      "STEM"
+    ],
+    "category": "Library of Curiosity"
   }
 ]
