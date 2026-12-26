@@ -294,6 +294,14 @@ body:not(.editing) .course-content {
     -webkit-mask-size: 100% 100%;
     mask-size: 100% 100%;
 }
+.bm-yt { overflow: hidden; }
+.bm-yt > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; -webkit-mask-image: none !important; mask-image: none !important; }
+// shortcut: the player is sized for a 16:9 video in a wide opening like frame 07's; other frames may need their own numbers.
+.bm-yt iframe {
+    position: absolute; left: 10%; top: 52%; width: 80%; aspect-ratio: 16 / 9; transform: translateY(-50%);
+    border: 0; pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) { .bm-yt iframe { display: none; } }
 .bm-ink { position: relative; transition: filter .2s; }
 .bm-card-link:hover .bm-ink, .bm-card-link:focus-visible .bm-ink {
     // ink to accent, as the portfolio does on hover
