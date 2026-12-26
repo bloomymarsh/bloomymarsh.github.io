@@ -21,7 +21,7 @@ export const MOODLE = {
     // Library of Curiosity (the Interstice paper is the Interstice course, 2)
     'asean-digital-safety': 9,
     'klub-generasi-maju': 10,
-    'geng-tot-stem': 11,
+    'geng-tot-stem': 15, // merged into Generation Girl
     'whats-in-a-footprint': 12,
     'vr-ai-language-learning': 13,
     'generation-girl-curriculum': 15,

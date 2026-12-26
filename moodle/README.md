@@ -50,6 +50,16 @@ course index is hidden for visitors.
 - **Embeds:** put a link alone in its own paragraph. Links to YouTube, Figma, Canva (view links),
   Google Slides, `bloomymarsh.github.io` and `*.replit.app` become a frame with a Full screen button.
   The plain link stays under it, for browsers or sites that refuse the frame. Other links stay links.
+  You can also paste a site's own `<iframe>` embed code into the section's HTML view: Moodle keeps
+  iframes in section text, and the theme sizes them to the page. If a site sends
+  X-Frame-Options or a CSP that forbids framing, the frame stays blank: use a plain link instead.
+- **More case studies:** every file in `moodle/casestudies/` is one course. Optional keys: `category`
+  (creates the course when it does not exist yet, e.g. The Midnight Library), `image` (the wall picture),
+  `summary` (the wall text), `tags`, and `hide` (courses merged into this one, e.g. GenG ToT into
+  Generation Girl: hidden, not deleted). An `<h3>` in a section starts a part and shows in bold in the
+  left column. A course tagged `Coming soon` shows no discussion box.
+- **Left column:** visitors see the page's headings (each `<h4>` in the sections, then the question)
+  as jump links. Add an `<h4>` to a section to give it an entry.
 - **Animated cover:** Course settings → Portfolio → *Cover loop (video URL)*. Use a short MP4 on
   GitHub Pages (`https://bloomymarsh.github.io/assets/...`). The course image is the still, shown
   when the video can't play or the visitor asked for less motion.

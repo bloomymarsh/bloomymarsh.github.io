@@ -1,0 +1,24 @@
+{
+  "shortname": "memory-tree",
+  "fullname": "Memory Tree: MIT Reality Hack 2026",
+  "cover": "{{media}}/assets/media/memory-tree.mp4",
+  "intro": "<p class=\"bm-lede\">An XR experience made at MIT Reality Hack, January 2026.</p>",
+  "sections": [
+    {
+      "name": "WHY",
+      "html": "<h4>Problem</h4><p>People carry memories they never get to put down. Talking about them is hard and writing about them can feel distant.</p><h4>Solution rationale</h4><p>We wanted to give people a physical way to hold a memory and then let it go. Moving your body and reflecting on a feeling can strengthen each other when the space is designed with care.</p>"
+    },
+    {
+      "name": "HOW",
+      "html": "<h4>My role</h4><dl class=\"bm-facts\"><dt>Role</dt><dd>Game Product Manager</dd><dt>Software</dt><dd>Figma, Lovable and Unity</dd><dt>Team size</dt><dd>Five</dd></dl><p>Memory Tree was my first hackathon. I joined MIT Reality Hack 2026 mostly to meet the XR community. I signed up for the Community Track and found a team that ended up shaping the whole direction of the project.</p>"
+    },
+    {
+      "name": "WHERE",
+      "html": "<h4>The work</h4><figure><video src=\"{{media}}/assets/media/memory-tree.mp4\" poster=\"{{media}}/assets/media/memory-tree.jpg\" controls muted loop playsinline preload=\"none\"></video><figcaption>The Memory Tree demo.</figcaption></figure><p><a href=\"https://devpost.com/software/memory-tree-i2lsr9\">Memory Tree on Devpost</a></p><p><a href=\"https://www.linkedin.com/posts/marshafabiola_hackathon-mit-realityhack-ugcPost-7421694913219563520-hogV/\">My MIT Reality Hack recap on LinkedIn</a></p>"
+    },
+    {
+      "name": "WHAT",
+      "html": "<h4>Impact</h4><p>We won Best Design in the Community Track. The moment that stayed with me happened during the demo. People started sharing memories of loved ones they had lost without anyone asking them to. They were responding to the feeling of the space more than the technology behind it.</p>"
+    }
+  ]
+}

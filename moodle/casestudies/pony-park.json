@@ -1,0 +1,24 @@
+{
+  "shortname": "pony-park",
+  "fullname": "Pony Park: Parsons PlayfulNYC Creative Tech Hack 2026",
+  "cover": "{{media}}/assets/media/pony-park.mp4",
+  "intro": "<p class=\"bm-lede\">A horse-riding VR game with custom hardware, made in one weekend at Parsons, spring 2026.</p>",
+  "sections": [
+    {
+      "name": "WHY",
+      "html": "<h4>Problem</h4><p>Many neurodivergent learners respond better to touch and movement than to spoken instructions. Most learning games still put a screen and words first.</p><h4>Solution rationale</h4><p>One of our teammates already worked with GallopNYC, an equine therapy organization for neurodivergent youth. Her experience grounded us from day one so we never had to guess what the community needed. That is why we made physical feedback the main interface. The screen is there to support the body.</p>"
+    },
+    {
+      "name": "HOW",
+      "html": "<h4>My role</h4><dl class=\"bm-facts\"><dt>Role</dt><dd>Game Developer</dd><dt>Software</dt><dd>Unity and Arduino</dd><dt>Team size</dt><dd>Three</dd></dl><p>We built a horse-riding simulation in one weekend. It pairs a VR game made in Unity with custom Arduino controllers and haptic feedback.</p>"
+    },
+    {
+      "name": "WHERE",
+      "html": "<h4>The work</h4><figure><video src=\"{{media}}/assets/media/pony-park.mp4\" poster=\"{{media}}/assets/media/pony-park.jpg\" controls muted loop playsinline preload=\"none\"></video><figcaption>Pony Park gameplay.</figcaption></figure><p><a href=\"https://bloomymarsh.github.io/ponypark/\">Play the game</a></p><p><a href=\"https://www.figma.com/deck/PCDhmMxK10zS733ulmf1Lk\">Presentation deck</a></p><p><a href=\"https://www.linkedin.com/posts/marshafabiola_hackathon-nyc-creativetechnology-share-7448202112150171649-t3qK/\">My hackathon recap on LinkedIn</a></p>"
+    },
+    {
+      "name": "WHAT",
+      "html": "<h4>Impact</h4><p>We won the Grand Prize and Best of Hardware. The reactions at the demo told us the idea really landed with people. We left with a much clearer picture of how hardware and immersive tech can support embodied learning. There is still a lot more to explore.</p>"
+    }
+  ]
+}

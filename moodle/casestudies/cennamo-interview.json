@@ -1,0 +1,30 @@
+{
+  "shortname": "cennamo-interview",
+  "fullname": "My Journey in EdTech",
+  "tags": [
+    "Podcast",
+    "Interview"
+  ],
+  "summary": [
+    "How I got into edtech, the Teachers College feature about my journey, and my conversation with Michael Cennamo on educational game design."
+  ],
+  "intro": "<p class=\"bm-lede\">A feature about my journey at Teachers College, and a conversation on educational game design.</p>",
+  "sections": [
+    {
+      "name": "WHY",
+      "html": "<h4>Why edtech</h4><p>In places like Indonesia, good learning opportunities often depend on one person’s effort. They rarely come from systems built to make them available to everyone. That pattern is what keeps me in edtech.</p><h4>How it started</h4><p>My journey started with advocating for more women in STEM. That led me to game development and XR. Over time I became more interested in access and in the systems that make learning possible in the first place.</p>"
+    },
+    {
+      "name": "HOW",
+      "html": "<h4>Where I studied</h4><p>I studied in the CMLTD program at Teachers College, Columbia University. A full-ride scholarship from Lembaga Pengelola Dana Pendidikan made that possible. TC Today featured my journey as a student in its yearly edition.</p><p>None of it would have happened without the Generation Girl team. That is where I met three incredible role models in Tania Soerianto, Tsabita Vera Cyavrilla and Anbita Nadine Siregar.</p>"
+    },
+    {
+      "name": "WHERE",
+      "html": "<h4>The feature and the conversation</h4><p><a href=\"https://www.youtube.com/watch?v=FNZyaJEVYyo\">Educational Designers United, with Michael Cennamo</a></p><p><a href=\"https://www.tc.columbia.edu/articles/2025/june/addressing-the-digital-divide-in-indonesia/\">Read the TC Today feature: Addressing the Digital Divide in Indonesia</a></p>"
+    },
+    {
+      "name": "WHAT",
+      "html": "<h4>What I said about winning</h4><p>Columbians In EdTech introduced me to Michael. In our episode I told him that deciding the winning condition of an educational game can pull us away from the story of the game. It happens when we chase the promise of being engaging. What do more points actually mean? What did the player learn? I try to remember that winning should reflect learning. I see the same problem in the testing systems most schools use around the world.</p><p>I hope the feature can inspire more girls from Indonesia to pursue higher education in whatever field they love.</p>"
+    }
+  ]
+}
