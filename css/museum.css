@@ -344,6 +344,14 @@ svg[data-trace] { overflow: visible; }
    cells and only the active one's label shows (js/exhibits.js). */
 .exhibits-stage { display: grid; margin: 0 auto; }
 .gallery-head .gallery-hint { margin-top: 0.4rem; }
+.gallery-dots { display: flex; justify-content: center; gap: 0.35rem; margin-top: 1.1rem; }
+.gallery-dot {
+  width: 1.6rem; height: 1.6rem; padding: 0; border: 0; background: none; cursor: pointer;
+  display: grid; place-items: center;
+}
+.gallery-dot::before { content: ''; width: 0.95rem; height: 0.95rem; border-radius: 50%; background: #bdbab3; transition: background 0.2s; }
+.gallery-dot[aria-current="true"]::before { background: var(--ink); }
+.gallery-dot:hover::before { background: var(--accent); }
 /* the frame's body is paper too, under every exhibit's pane (not its ornaments) */
 .exhibit:first-of-type .frame-box::before { content: ""; position: absolute; inset: 7.5% 4% 7.5% 4%; background: var(--paper); }
 .exhibit {

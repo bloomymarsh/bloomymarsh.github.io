@@ -111,15 +111,19 @@ body.bm-visitor.path-course-view, body.bm-visitor.path-course {
 .bm-box {
     width: 185px;
     height: 46px;
-    background: url([[pix:theme|frames/box]]) center / 100% 100% no-repeat;
-    &:hover, &:focus-within { background-image: url([[pix:theme|frames/box-accent]]), url([[pix:theme|frames/box]]); }  // box stays if the orange one fails
+    border: 1.5px solid $bm-ink;
+    border-radius: 10px;
+    background: #fbfaf6;
+    transition: border-color .2s;
+    &:hover, &:focus-within { border-color: $bm-accent; }
 }
 .bm-select {
     width: 100%;
     height: 100%;
-    padding: 0 0.9rem;
+    padding: 0 2.2rem 0 0.9rem;
     border: 0;
-    background: transparent;
+    // a small chevron, since appearance: none drops the browser's own arrow
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%231f1e1c' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 0.9rem center / 12px 8px no-repeat;
     font: inherit;
     color: $bm-ink;
     cursor: pointer;

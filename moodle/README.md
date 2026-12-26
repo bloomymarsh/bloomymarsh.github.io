@@ -63,7 +63,7 @@ local/bmcatalogue/        public JSON list of visible courses (no login, no cook
 local/bmdemo/             temporary per-visitor demo learners for SCORM tracking
 local/bmanalytics/        admin-only visitor analytics
 cli/seed_projects.php     creates the portfolio's courses from projects.json
-projects.json             the 13 portfolio projects (6 Gallery, 7 Library), text taken from index.html
+projects.json             the 12 portfolio projects (6 Gallery, 6 Library), text taken from index.html
 worker/                   the Cloudflare Worker and its unit checks
 deploy/gcp/               server installer, file list, setup guide, migration log, SCORM test
 tools/trace_frames.py     traces the hand-drawn frames from the design mockups

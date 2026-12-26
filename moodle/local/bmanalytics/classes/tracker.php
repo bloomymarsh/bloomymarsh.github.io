@@ -91,8 +91,9 @@ class tracker {
      * Called when a visitor submits the entrance form: creates or updates the visitor and records the entry.
      *
      * @param string $name Name as typed, already cleaned with PARAM_TEXT and cut to 40 characters.
+     * @param int $courseid the course page they gave their name on (where they landed); SITEID for the front page
      */
-    public static function entered(string $name): void {
+    public static function entered(string $name, int $courseid = SITEID): void {
         global $DB;
         if (!self::is_visitor()) {
             return;
@@ -109,7 +110,7 @@ class tracker {
             $visitor = (object)['vidhash' => $hash, 'name' => $name, 'firstseen' => $now, 'lastseen' => $now];
             $visitor->id = $DB->insert_record('local_bma_visitor', $visitor);
         }
-        self::record($visitor, 'portfolio_entry');
+        self::record($visitor, 'portfolio_entry', ['courseid' => $courseid == SITEID ? 0 : $courseid]);
     }
 
     /**

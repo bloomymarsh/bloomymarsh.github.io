@@ -107,7 +107,8 @@ $head = function(string $key, string $label) use ($report, $search, $sort, $dir,
         'aria-sort' => $sort === $key ? ($dir === 'asc' ? 'ascending' : 'descending') : null]);
 };
 $table = html_writer::tag('thead', html_writer::tag('tr',
-    $head('name', $str('t_visitor')) . $head('', $str('t_id')) . $head('firstseen', $str('t_first')) .
+    $head('name', $str('t_visitor')) . $head('', $str('t_id')) . $head('', $str('t_landed')) . $head('', $str('t_courses')) .
+    $head('firstseen', $str('t_first')) .
     $head('lastseen', $str('t_last')) . $head('visits', $str('t_visits')) . $head('projects', $str('t_projects')) .
     $head('engaged', $str('t_engaged')) . $head('', $str('t_lastproject')) . $head('', $str('t_lastposition'))));
 $body = '';
@@ -115,6 +116,8 @@ foreach ($rows as $r) {
     $body .= html_writer::tag('tr',
         html_writer::tag('td', html_writer::link(new \core\url('/local/bmanalytics/visitor.php', ['id' => $r->visitorid]), s($r->name))) .
         html_writer::tag('td', html_writer::tag('code', $r->shortid)) .
+        html_writer::tag('td', s($r->landedon ?: '–')) .
+        html_writer::tag('td', s($r->projectlist ? implode(', ', $r->projectlist) : '–')) .
         html_writer::tag('td', userdate($r->firstseen, get_string('strftimedatetimeshort'))) .
         html_writer::tag('td', userdate($r->lastseen, get_string('strftimedatetimeshort'))) .
         html_writer::tag('td', $r->visits, ['class' => 'bma-num']) .
@@ -124,7 +127,7 @@ foreach ($rows as $r) {
         html_writer::tag('td', $r->lastposition ?: '–'));
 }
 if (!$rows) {
-    $body = html_writer::tag('tr', html_writer::tag('td', $str('nodata'), ['colspan' => 9]));
+    $body = html_writer::tag('tr', html_writer::tag('td', $str('nodata'), ['colspan' => 11]));
 }
 echo html_writer::div(html_writer::tag('table', $table . html_writer::tag('tbody', $body), ['class' => 'bma-table']), 'bma-scroll');
 echo $OUTPUT->paging_bar($total, $page, $perpage, new \core\url($base, $report->params() + ['q' => $search, 'sort' => $sort,
