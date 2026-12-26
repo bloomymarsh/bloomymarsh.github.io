@@ -6,7 +6,8 @@
     "VR",
     "Game"
   ],
-  "image": "assets/projects/midnight-library/cover.jpg",
+  "frame": 1,
+  "image": "assets/projects/midnight-library/academy.jpg",
   "summary": [
     "A Horizon Worlds experience inspired by Matt Haig’s novel. Players teleport between alternate realities by choosing different story paths."
   ],

@@ -1,6 +1,7 @@
 {
   "shortname": "memory-tree",
   "fullname": "Memory Tree: MIT Reality Hack 2026",
+  "frame": 8,
   "cover": "{{media}}/assets/media/memory-tree.mp4",
   "intro": "<p class=\"bm-lede\">An XR experience made at MIT Reality Hack, January 2026.</p>",
   "sections": [

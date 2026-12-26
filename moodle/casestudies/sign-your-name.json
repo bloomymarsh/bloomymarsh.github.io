@@ -1,6 +1,7 @@
 {
   "shortname": "sign-your-name",
   "fullname": "Sign Your Name",
+  "frame": 5,
   "cover": "{{media}}/assets/media/signyournamenew.mp4",
   "intro": "<p class=\"bm-lede\">A browser game that teaches fingerspelling, mostly ASL, through your own name.</p>",
   "sections": [
@@ -14,7 +15,7 @@
     },
     {
       "name": "WHERE",
-      "html": "<h4>The work</h4><figure><video src=\"{{media}}/assets/media/signyournamenew.mp4\" poster=\"{{media}}/assets/media/signyournamenew.jpg\" controls muted loop playsinline preload=\"none\"></video><figcaption>Sign Your Name gameplay.</figcaption></figure><p>Try it below. Your browser will ask to use your camera.</p><p><a href=\"https://signyourname.replit.app/\">Sign Your Name</a></p>"
+      "html": "<h4>The work</h4><figure><video src=\"{{media}}/assets/media/signyournamenew.mp4\" poster=\"{{media}}/assets/media/signyournamenew.jpg\" controls muted loop playsinline preload=\"none\"></video><figcaption>Sign Your Name gameplay.</figcaption></figure><p>Try it below. Your browser will ask to use your camera.</p><p><a href=\"https://bloomymarsh.github.io/sign-your-name/\">Sign Your Name</a></p>"
     }
   ]
 }
