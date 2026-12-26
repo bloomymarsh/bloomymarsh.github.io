@@ -92,6 +92,15 @@ class course_renderer extends \core_course_renderer {
         // shortcut: a course without a picture shows the empty frame, the way the wall in the mockup does.
         $pic = $image ? html_writer::empty_tag('img', ['src' => $image, 'alt' => '', 'class' => 'bm-pic', 'loading' => 'lazy',
             'style' => "-webkit-mask-image:url('$opening');mask-image:url('$opening')"]) : '';
+        // The "Cover loop" course field (Course settings > Portfolio): a video played in the frame, the image as its still.
+        $loop = (string) (\core_course\customfield\course_handler::create()->export_instance_data_object($course->id, true)->coverloop ?? '');
+        // https only on an https site (no mixed content); a plain-http site is a local test copy.
+        $scheme = str_starts_with($CFG->wwwroot, 'https:') ? 'https' : 'https?';
+        if (preg_match('~^' . $scheme . '://[^\s"\'<>]+\.(mp4|webm)(\?[^\s"\'<>]*)?$~i', $loop)) {
+            $pic = html_writer::tag('video', '', ['src' => $loop, 'poster' => $image ?: null, 'muted' => 'muted', 'loop' => 'loop',
+                'playsinline' => 'playsinline', 'preload' => 'none', 'aria-hidden' => 'true', 'class' => 'bm-pic', 'data-bm' => 'loop',
+                'style' => "-webkit-mask-image:url('$opening');mask-image:url('$opening')"]);
+        }
         $frame = html_writer::span($pic . html_writer::empty_tag('img', ['src' => $this->image_url("frames/frame{$n}", 'theme'),
             'alt' => '', 'class' => 'bm-ink', 'width' => $w, 'height' => $h]), 'bm-frame', ['style' => "--w:$w;--h:$h"]);
 
@@ -150,6 +159,16 @@ class course_renderer extends \core_course_renderer {
         sort.addEventListener('change', apply);
         filter.addEventListener('change', apply);
         apply();
+    }
+    // Cover loops play while on screen, unless the visitor asked for less motion; otherwise the still shows.
+    var loops = document.querySelectorAll('video[data-bm=loop]');
+    if (loops.length && 'IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        var seen = new IntersectionObserver(function(entries) {
+            entries.forEach(function(e) {
+                if (e.isIntersecting) { e.target.muted = true; e.target.play().catch(function() {}); } else { e.target.pause(); }
+            });
+        });
+        loops.forEach(function(v) { seen.observe(v); });
     }
 })();
 JS;

@@ -26,7 +26,6 @@ $string['hellovisitor'] = 'Hello, visitor';
 $string['myportfolio'] = 'My <em>Portfolio</em>';
 $string['nameempty'] = 'Please write a name, or any word you like, to come in.';
 $string['namenote'] = 'Only used to greet you during this visit. No account is made and nothing is stored.';
-$string['next'] = 'Next';
 $string['noguest'] = 'Visitor access is switched off on this site.';
 $string['portfolio'] = 'Portfolio';
 $string['pluginname'] = 'Bloomy Marsh';
