@@ -6,6 +6,10 @@ assets/media/pony-park.jpg
 assets/media/pony-park.mp4
 assets/media/signyournamenew.jpg
 assets/media/signyournamenew.mp4
+assets/projects/generation-girl/cover.jpg
+assets/projects/klub-generasi-maju/cover.jpg
+assets/projects/midnight-library/cover.jpg
+assets/projects/whats-in-a-footprint/cover.jpg
 moodle/casestudies/asean-digital-safety.json
 moodle/casestudies/carbon-catchers.json
 moodle/casestudies/cennamo-interview.json

@@ -36,6 +36,10 @@ $media = rtrim($opts['media'] ?? 'https://bloomymarsh.github.io', '/');
 $json = file_get_contents(rtrim($opts['portfolio'], '/') . "/moodle/casestudies/{$opts['slug']}.json");
 $case = json_decode(str_replace('{{media}}', $media, $json), true, 512, JSON_THROW_ON_ERROR);
 
+$imagepath = empty($case['image']) ? null : rtrim($opts['portfolio'], '/') . '/' . $case['image'];
+if ($imagepath && !is_readable($imagepath)) {
+    throw new moodle_exception('Course picture not found: ' . $imagepath . ' (is it in deploy/gcp/files.txt?)');
+}
 $course = $DB->get_record('course', ['shortname' => $case['shortname']]);
 if (!$course) {
     if (empty($case['category'])) {
@@ -65,7 +69,7 @@ if (!empty($case['image'])) {
     $files->delete_area_files($context->id, 'course', 'overviewfiles', 0);
     $files->create_file_from_pathname(['contextid' => $context->id, 'component' => 'course', 'filearea' => 'overviewfiles',
         'itemid' => 0, 'filepath' => '/', 'filename' => basename($case['image'])],
-        rtrim($opts['portfolio'], '/') . '/' . $case['image']);
+        $imagepath);
 }
 foreach ($case['hide'] ?? [] as $shortname) {
     if ($id = $DB->get_field('course', 'id', ['shortname' => $shortname])) {
