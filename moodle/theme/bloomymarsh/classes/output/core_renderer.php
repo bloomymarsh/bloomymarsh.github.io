@@ -121,7 +121,10 @@ class core_renderer extends \theme_boost\output\core_renderer {
         if ($this->is_visitor()) {
             $this->page->requires->js_init_code(self::TOC_JS);
         }
-        if (class_exists('\\local_bmreact\\widget')) {
+        // A course tagged "Coming soon" has nothing to react to yet.
+        $soon = array_filter(\core_tag_tag::get_item_tags_array('core', 'course', $this->page->course->id),
+            fn($t) => strcasecmp($t, 'Coming soon') === 0);
+        if (!$soon && class_exists('\\local_bmreact\\widget')) {
             $html .= \local_bmreact\widget::render($this->page->course);
         }
         return $html;
@@ -133,7 +136,7 @@ class core_renderer extends \theme_boost\output\core_renderer {
     const TOC_JS = <<<'JS'
 (function() {
     var drawer = document.querySelector('.drawer-left .drawercontent');
-    var heads = [].slice.call(document.querySelectorAll('.course-content .summarytext h4, #bm-react > h3'));
+    var heads = [].slice.call(document.querySelectorAll('.course-content .summarytext h3, .course-content .summarytext h4, #bm-react > h3'));
     if (!drawer || !heads.length) { return; }
     var nav = document.createElement('nav'), list = document.createElement('ol'), links = [];
     nav.className = 'bm-toc';
@@ -141,6 +144,7 @@ class core_renderer extends \theme_boost\output\core_renderer {
     heads.forEach(function(h, i) {
         h.id = h.id || 'bm-part-' + (i + 1);
         var li = document.createElement('li'), a = document.createElement('a');
+        if (h.tagName === 'H3' && h.closest('.summarytext')) { li.className = 'bm-toc-part'; }
         a.href = '#' + h.id;
         a.textContent = h.textContent;
         li.appendChild(a);

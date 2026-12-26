@@ -1,0 +1,20 @@
+{
+  "shortname": "sign-your-name",
+  "fullname": "Sign Your Name",
+  "cover": "{{media}}/assets/media/signyournamenew.mp4",
+  "intro": "<p class=\"bm-lede\">A browser game that teaches fingerspelling, mostly ASL, through your own name.</p>",
+  "sections": [
+    {
+      "name": "WHY",
+      "html": "<h4>Problem</h4><p>What if learning sign language started with the most personal thing you know? Your name is one of the first things you learn to write and say. I wondered why it couldn’t be one of the first things you learn to sign.</p><h4>Solution rationale</h4><p>The game is built around the familiar “Hello, My Name Is” sticker. You type your name and then sign each letter back to the camera. Every correct sign snaps a letter onto the sticker. When you finish, your name tag is signed by your own hand.</p><p>I wanted it to feel more like a game than a learning tool. So it has bold colors, chunky type and a big layout that works on both phones and desktops.</p>"
+    },
+    {
+      "name": "HOW",
+      "html": "<h4>My role</h4><dl class=\"bm-facts\"><dt>Role</dt><dd>Game Designer and Developer</dd><dt>Software</dt><dd>Replit and MediaPipe</dd></dl><p>MediaPipe tracks your hand through the webcam. A custom-trained TensorFlow.js model checks each ASL letter. The technical side was probably my favorite problem to solve. Both models warm up while you are still on the landing screen. That way the game is ready the moment you press Play. A cooldown cuts down on false matches. A five-second fallback keeps you from getting stuck on a hard letter. No data ever leaves your device.</p>"
+    },
+    {
+      "name": "WHERE",
+      "html": "<h4>The work</h4><figure><video src=\"{{media}}/assets/media/signyournamenew.mp4\" poster=\"{{media}}/assets/media/signyournamenew.jpg\" controls muted loop playsinline preload=\"none\"></video><figcaption>Sign Your Name gameplay.</figcaption></figure><p>Try it below. Your browser will ask to use your camera.</p><p><a href=\"https://signyourname.replit.app/\">Sign Your Name</a></p>"
+    }
+  ]
+}

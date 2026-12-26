@@ -1,0 +1,46 @@
+{
+  "shortname": "generation-girl-curriculum",
+  "fullname": "Generation Girl",
+  "image": "assets/projects/generation-girl/cover.jpg",
+  "hide": [
+    "geng-tot-stem"
+  ],
+  "summary": [
+    "Two projects at Generation Girl: the bilingual STEM Curriculum Library on a flipped classroom model, and GenG ToT, the training that helped 100 mentors teach with it."
+  ],
+  "intro": "<p class=\"bm-lede\">Two projects from my time as Head of Education at Generation Girl, 2022 to 2024. The second grew out of what the first taught us.</p>",
+  "sections": [
+    {
+      "name": "1 WHY",
+      "html": "<h3>Part 1. Generation Girl Curriculum Library</h3><h4>Problem</h4><p>Generation Girl ran STEM programs for young women across Indonesia. The model worked well for eager learners but it was hard to scale. My job as Head of Education was to rebuild the teaching system so the program could grow without losing quality.</p><h4>Solution rationale</h4><p>I moved the program to a flipped classroom model. That one decision changed everything else. We needed a new learning management system and our own instructional videos. We needed complete curriculum packages in English and Bahasa Indonesia. We also needed guides that mentors across the country could actually follow.</p>"
+    },
+    {
+      "name": "1 HOW",
+      "html": "<h4>My role</h4><dl class=\"bm-facts\"><dt>Role</dt><dd>Head of Education, 2022 to 2024</dd><dt>Team size</dt><dd>Me and three part-timers</dd></dl><p>I procured and set up the LMS. I worked with subject matter experts to design the learning experiences. I led our in-house video production. I wrote the facilitator handbooks, LMS guidelines and logistics SOPs. I hired and trained more than 100 mentors across Indonesia. I also handled grant compliance and reporting for partners including SAP, Rotary International, Sequoia, Temasek and Microsoft.</p>"
+    },
+    {
+      "name": "1 WHERE",
+      "html": "<h4>The work</h4><figure><img src=\"{{media}}/assets/projects/generation-girl/cohort.jpg\" alt=\"A large group photo from a Generation Girl program\" loading=\"lazy\" width=\"1600\" height=\"1067\"><figcaption>A Generation Girl program.</figcaption></figure><p><a href=\"https://app.notion.com/p/generationgirl/Marsha-Fabiola-acc4c45a6c95449680b6f99bbc23f9f9?source=copy_link\">Curriculum documentation on Notion</a></p>"
+    },
+    {
+      "name": "1 WHAT",
+      "html": "<h4>Impact</h4><p>We produced six bilingual STEM curricula with more than 100 learning assets. Students improved their technical skills by 34% on average. Internship placement went up by about 15%.</p><p>The rollout also showed me a gap. Students took to the new model quickly. Mentors needed much more support to understand why it works and how to teach with it. That gap became the next project.</p>"
+    },
+    {
+      "name": "2 WHY",
+      "html": "<h3>Part 2. GenG ToT: STEM Flipped Classroom</h3><h4>Problem</h4><p>Knowing the content and knowing how to teach it in a flipped classroom turned out to be two different things. Our mentors needed help with both the why and the how.</p><h4>Solution rationale</h4><p>So we built a Training of Trainers program on flipped classroom teaching for STEM. We didn’t need to teach mentors new subject matter. We wanted to change how they saw their own role in the classroom.</p>"
+    },
+    {
+      "name": "2 HOW",
+      "html": "<h4>My role</h4><dl class=\"bm-facts\"><dt>Role</dt><dd>One of five curriculum developers</dd><dt>Team size</dt><dd>Five curriculum developers</dd></dl><p>I was the only active woman on the team. I worked alongside four retired women professionals from the tech industry. That mix of perspectives shaped the curriculum in ways a more uniform team probably would not have reached.</p><p>Generation Girl partnered with the Rotary Foundation, the Rotary Club of Cupertino and Rotary Indonesia to fund and develop the program. We spent about two years designing it. Funding cycles stretched the timeline. Looking back, the extra time let us field-test our ideas and refine the program.</p>"
+    },
+    {
+      "name": "2 WHERE",
+      "html": "<h4>The work</h4><figure><img src=\"{{media}}/assets/projects/generation-girl/tot-day1.jpg\" alt=\"The mentor cohort at the GenG ToT opening session\" loading=\"lazy\" width=\"1600\" height=\"900\"><figcaption>GenG ToT Day 1: the opening session with the mentor cohort.</figcaption></figure><div class=\"bm-pair bm-pair-even\"><figure><img src=\"{{media}}/assets/projects/generation-girl/tot-day2-practicum.jpg\" alt=\"Mentors in a group activity at the GenG ToT workshop\" loading=\"lazy\" width=\"1600\" height=\"900\"><figcaption>Day 2: hands-on flipped classroom practice.</figcaption></figure><figure><img src=\"{{media}}/assets/projects/generation-girl/tot-day2-facilitation.jpg\" alt=\"Mentors practising facilitation at the GenG ToT workshop\" loading=\"lazy\" width=\"1600\" height=\"900\"><figcaption>Day 2: mentor facilitation practice.</figcaption></figure></div><p><a href=\"https://www.instagram.com/p/DaKoNi-E2X0/\">Curriculum developer profile on Instagram</a></p>"
+    },
+    {
+      "name": "2 WHAT",
+      "html": "<h4>Impact</h4><p>The final program was a two-day intensive workshop that mixed concepts with hands-on practice. We ran it in two cohorts of 50 mentors each. That makes 100 mentors selected from across Indonesia.</p>"
+    }
+  ]
+}

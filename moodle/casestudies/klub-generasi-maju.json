@@ -1,0 +1,20 @@
+{
+  "shortname": "klub-generasi-maju",
+  "fullname": "Klub Generasi Maju",
+  "image": "assets/projects/klub-generasi-maju/cover.jpg",
+  "intro": "<p class=\"bm-lede\">A series of 20 activity eBooks for young children in Indonesia.</p>",
+  "sections": [
+    {
+      "name": "WHY",
+      "html": "<h4>Problem</h4><p>KGM stands for Kejutan Dalam Kemasan, which means “Surprise in the Package”. It is Generasi Maju’s in-pack collectible for young children in Indonesia. The booklets had to work for children anywhere from birth to five years old.</p><h4>Solution rationale</h4><p>I wanted each booklet to make early learning feel like play. I also wanted to give parents something to do with their kids instead of something to just hand over. So every eBook grows with the child across five pages. The cover sets the theme. Kenali for ages 0 to 2 introduces the animals, plants and objects of that place or job with big pictures and simple labels. Cari for ages 2 to 3 is a scavenger hunt where parents and children look and point together. Cermati for ages 4 to 5 moves to connecting dots, tracing lines, drawing and writing.</p>"
+    },
+    {
+      "name": "HOW",
+      "html": "<h4>My role</h4><dl class=\"bm-facts\"><dt>Role</dt><dd>Book Writer and Designer</dd><dt>Software</dt><dd>Canva</dd></dl><p>I wrote and designed all 20 eBooks. The themes go from adventures in the forest, desert, sea and city to everyday jobs like doctor, teacher, tailor and cashier. I kept the layouts consistent across the series so a child who masters one book can pick up the next.</p>"
+    },
+    {
+      "name": "WHERE",
+      "html": "<h4>The work</h4><figure><img src=\"{{media}}/assets/projects/klub-generasi-maju/pages.jpg\" alt=\"Five pages from the Petualang Kota eBook\" loading=\"lazy\" width=\"1366\" height=\"407\"><figcaption>Pages from Petualang Kota.</figcaption></figure><p><a href=\"https://canva.link/ca8o0l8t124icvp\">See the eBooks on Canva</a></p>"
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "shortname": "whats-in-a-footprint",
+  "fullname": "What’s in a Footprint?",
+  "image": "assets/projects/whats-in-a-footprint/cover.jpg",
+  "intro": "<p class=\"bm-lede\">A critical EcoJustice curriculum for middle school students, fall 2024.</p>",
+  "sections": [
+    {
+      "name": "WHY",
+      "html": "<h4>Problem</h4><p>Most environmental education tells students that their lifestyle choices drive the climate. That idea isn’t entirely wrong. It tends to make students feel guilty more than it helps them understand. It also pulls attention away from the systems, histories and power structures that shape environmental conditions for most people.</p><h4>Solution rationale</h4><p>I wanted to help middle school students look further. The curriculum is a hybrid exchange program built on Critical Inquiry. Students investigate local and global environmental issues side by side. They draw on EcoJustice education to move from asking “What did I do?” toward asking “What can we build together?”</p>"
+    },
+    {
+      "name": "HOW",
+      "html": "<h4>My role</h4><dl class=\"bm-facts\"><dt>Role</dt><dd>Curriculum Designer and Educator</dd></dl>"
+    },
+    {
+      "name": "WHERE",
+      "html": "<h4>The work</h4><p>The course itself is below.</p><p><a href=\"https://bloomymarsh.github.io/content/Whats-in-a-Footprint.html\">What’s in a Footprint? (the course)</a></p><p><a href=\"https://whatsinafootprintabout.my.canva.site/\">The curriculum website</a></p>"
+    },
+    {
+      "name": "WHAT",
+      "html": "<h4>Impact</h4><p>My goal was to give students the tools to think seriously about environmental futures instead of auditing their habits.</p>"
+    }
+  ]
+}

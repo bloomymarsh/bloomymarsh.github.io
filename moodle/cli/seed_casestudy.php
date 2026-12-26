@@ -6,6 +6,10 @@
 // It REPLACES the course's sections and deletes the activities in them (the old "Summary" video and
 // "Links" URL activities from seed_projects.php). Edits made in Moodle to those sections are lost.
 //
+// Optional keys: "category" (creates the course there when it does not exist yet), "summary" (the
+// catalogue card's text, a list of paragraphs), "image" (repository path of the course picture),
+// "tags", and "hide" (shortnames of courses merged into this one: hidden, not deleted).
+//
 // Media is not stored in Moodle: {{media}} in the JSON is replaced with --media, the site that hosts
 // the files (GitHub Pages), so videos do not count against the server's outbound data.
 //
@@ -32,8 +36,42 @@ $media = rtrim($opts['media'] ?? 'https://bloomymarsh.github.io', '/');
 $json = file_get_contents(rtrim($opts['portfolio'], '/') . "/moodle/casestudies/{$opts['slug']}.json");
 $case = json_decode(str_replace('{{media}}', $media, $json), true, 512, JSON_THROW_ON_ERROR);
 
-$course = $DB->get_record('course', ['shortname' => $case['shortname']], '*', MUST_EXIST);
+$course = $DB->get_record('course', ['shortname' => $case['shortname']]);
+if (!$course) {
+    if (empty($case['category'])) {
+        throw new moodle_exception('No course ' . $case['shortname'] . ' and no "category" to create it in');
+    }
+    $categoryid = $DB->get_field('course_categories', 'id', ['name' => $case['category'], 'parent' => 0], IGNORE_MULTIPLE)
+        ?: core_course_category::create(['name' => $case['category'], 'parent' => 0])->id;
+    $course = create_course((object) ['fullname' => $case['fullname'], 'shortname' => $case['shortname'],
+        'category' => $categoryid, 'format' => 'topics', 'numsections' => count($case['sections']), 'visible' => 1,
+        'showgrades' => 0, 'enablecompletion' => 0, 'newsitems' => 0, 'summary' => '', 'summaryformat' => FORMAT_HTML]);
+}
 $context = context_course::instance($course->id);
+
+// Guest access: anyone may look, nobody needs an account.
+$guest = enrol_get_plugin('guest');
+$instance = $DB->get_record('enrol', ['courseid' => $course->id, 'enrol' => 'guest']);
+if (!$instance) {
+    $guest->add_instance($course, ['status' => ENROL_INSTANCE_ENABLED]);
+} else if ($instance->status != ENROL_INSTANCE_ENABLED) {
+    $guest->update_status($instance, ENROL_INSTANCE_ENABLED);
+}
+if (!empty($case['tags'])) {
+    core_tag_tag::set_item_tags('core', 'course', $course->id, $context, $case['tags']);
+}
+if (!empty($case['image'])) {
+    $files = get_file_storage();
+    $files->delete_area_files($context->id, 'course', 'overviewfiles', 0);
+    $files->create_file_from_pathname(['contextid' => $context->id, 'component' => 'course', 'filearea' => 'overviewfiles',
+        'itemid' => 0, 'filepath' => '/', 'filename' => basename($case['image'])],
+        rtrim($opts['portfolio'], '/') . '/' . $case['image']);
+}
+foreach ($case['hide'] ?? [] as $shortname) {
+    if ($id = $DB->get_field('course', 'id', ['shortname' => $shortname])) {
+        course_change_visibility($id, false);
+    }
+}
 
 // The "Cover loop" course field, created once in a "Portfolio" category; hidden from course listings.
 $handler = \core_course\customfield\course_handler::create();
@@ -50,8 +88,13 @@ if (!$DB->record_exists('customfield_field', ['shortname' => 'coverloop'])) {
 }
 $handler->instance_form_save((object) ['id' => $course->id, 'customfield_coverloop' => $case['cover'] ?? '']);
 
-update_course((object) ['id' => $course->id, 'fullname' => $case['fullname'], 'format' => 'topics',
-    'numsections' => count($case['sections'])]);
+$update = (object) ['id' => $course->id, 'fullname' => $case['fullname'], 'format' => 'topics',
+    'numsections' => count($case['sections'])];
+if (!empty($case['summary'])) {
+    $update->summary = implode('', array_map(fn($p) => html_writer::tag('p', s($p)), $case['summary']));
+    $update->summaryformat = FORMAT_HTML;
+}
+update_course($update);
 $course = get_course($course->id);
 
 // Empty every section: activities and section files go, the blocks below are the whole page.

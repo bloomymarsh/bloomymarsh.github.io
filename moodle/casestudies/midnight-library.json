@@ -1,0 +1,32 @@
+{
+  "shortname": "midnight-library",
+  "fullname": "The Midnight Library: Meta Horizon Worlds Creator Academy 2025",
+  "category": "Gallery of Play",
+  "tags": [
+    "VR",
+    "Game"
+  ],
+  "image": "assets/projects/midnight-library/cover.jpg",
+  "summary": [
+    "A Horizon Worlds experience inspired by Matt Haig’s novel. Players teleport between alternate realities by choosing different story paths."
+  ],
+  "intro": "<p class=\"bm-lede\">A VR world I built at the Meta Horizon Worlds Creator Academy in Menlo Park, 2025.</p>",
+  "sections": [
+    {
+      "name": "WHY",
+      "html": "<h4>Problem</h4><p>I wanted to know what VR can do for a story that a book cannot. A reader understands the weight of a choice from a description. A player can feel it by living inside the outcome.</p><h4>Solution rationale</h4><p>I picked Matt Haig’s The Midnight Library because the whole novel rests on one idea. Every decision creates a different possible life. That idea felt made for a world you can walk through.</p>"
+    },
+    {
+      "name": "HOW",
+      "html": "<h4>My role</h4><dl class=\"bm-facts\"><dt>Role</dt><dd>Fullstack Game Developer</dd><dt>Software</dt><dd>Meta Horizon World Editor on Microsoft Windows</dd></dl><p>I was selected for the Meta Horizon Worlds Creator Academy at Meta’s Menlo Park campus. The academy mixed workshops and mentorship with a final showcase. Each of us built and presented an original Horizon Worlds experience. In mine, players teleport between alternate realities by choosing different story paths.</p>"
+    },
+    {
+      "name": "WHERE",
+      "html": "<h4>The work</h4><figure><img src=\"{{media}}/assets/projects/midnight-library/academy.jpg\" alt=\"Creators at the Meta Horizon Worlds Creator Academy, Meta HQ, Menlo Park\" loading=\"lazy\" width=\"1200\" height=\"630\"><figcaption>The Creator Academy at Meta HQ in Menlo Park.</figcaption></figure><p><a href=\"https://developers.meta.com/horizon/blog/worlds/inside-worlds-creator-academy-meta-hq-menlo-park/\">Inside Creator Academy, on Meta’s developer blog</a></p>"
+    },
+    {
+      "name": "WHAT",
+      "html": "<h4>Impact</h4><p>The world wasn’t perfect but I’m proud of what I ended up with. The academy brought together creators who build for teens and young adults. Our conversations kept coming back to who gets to join this wave of immersive learning. I was happy those questions came from the game builders themselves.</p>"
+    }
+  ]
+}

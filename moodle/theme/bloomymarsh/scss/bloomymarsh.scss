@@ -114,6 +114,7 @@ body:not(.editing) .course-content {
         max-width: 42rem;
         font-size: 1.08rem;
         line-height: 1.65;
+        h3 { font-family: $bm-serif; font-size: 1.7rem; font-weight: 400; margin: 0 0 1.2rem; }  // a part, e.g. Generation Girl's two projects
         h4 { font-family: $bm-serif; font-size: 1.15rem; font-weight: 700; margin: 1.4rem 0 .4rem; }
         figure { margin: 0 0 1.6rem; }
         figcaption { font-size: .85rem; color: $bm-ink-soft; margin-top: .45rem; line-height: 1.45; }
@@ -134,6 +135,7 @@ body:not(.editing) .course-content {
         dd { margin: 0; }
     }
     .bm-pair { display: grid; grid-template-columns: 1fr 2fr; gap: 1.2rem; align-items: start; }
+    .bm-pair-even { grid-template-columns: 1fr 1fr; }
 }
 .bm-embed {
     position: relative;
@@ -168,6 +170,8 @@ body:not(.editing) .course-content {
 // visitors' left column: the page's headings
 .bm-toc ol { list-style: none; margin: 1rem 0 0; padding: 0 0 0 1.75rem; }
 .bm-toc li { margin: 0 0 .7rem; }
+.bm-toc .bm-toc-part { margin: 1.2rem 0 .7rem -1rem; font-weight: 700; }
+.bm-toc .bm-toc-part:first-child { margin-top: 0; }
 .bm-toc a { text-decoration: none; color: $bm-ink; }
 .bm-toc a:hover, .bm-toc a:focus-visible, .bm-toc a[aria-current] { color: $bm-accent; }
 

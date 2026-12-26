@@ -53,6 +53,11 @@ course index is hidden for visitors.
   You can also paste a site's own `<iframe>` embed code into the section's HTML view: Moodle keeps
   iframes in section text, and the theme sizes them to the page. If a site sends
   X-Frame-Options or a CSP that forbids framing, the frame stays blank: use a plain link instead.
+- **More case studies:** every file in `moodle/casestudies/` is one course. Optional keys: `category`
+  (creates the course when it does not exist yet, e.g. The Midnight Library), `image` (the wall picture),
+  `summary` (the wall text), `tags`, and `hide` (courses merged into this one, e.g. GenG ToT into
+  Generation Girl: hidden, not deleted). An `<h3>` in a section starts a part and shows in bold in the
+  left column. A course tagged `Coming soon` shows no discussion box.
 - **Left column:** visitors see the page's headings (each `<h4>` in the sections, then the question)
   as jump links. Add an `<h4>` to a section to give it an entry.
 - **Animated cover:** Course settings → Portfolio → *Cover loop (video URL)*. Use a short MP4 on
